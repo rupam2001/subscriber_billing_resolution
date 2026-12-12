@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 import config
 from viewer import architecture as arch
+from viewer import code_browser
 
 log = logging.getLogger("viewer")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -32,6 +33,7 @@ DAG_IDS = {d["id"] for d in arch.DAGS}
 
 app = FastAPI(title="Billing Copilot · System Map", docs_url="/api/docs")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.include_router(code_browser.router)
 
 PUBLIC_LINKS = {
     "airflow": config.AIRFLOW_PUBLIC_URL,
@@ -195,7 +197,10 @@ async def status():
 # ── architecture spec ─────────────────────────────────────────────────────────
 @app.get("/api/architecture")
 def architecture():
-    return arch.spec(PUBLIC_LINKS, LLM_INFO)
+    out = arch.spec(PUBLIC_LINKS, LLM_INFO)
+    out["task_code"] = code_browser.task_code()
+    out["node_code"] = code_browser.node_code(arch.CODE)
+    return out
 
 
 # ── Airflow ───────────────────────────────────────────────────────────────────

@@ -8,6 +8,11 @@ import streamlit as st
 import config
 
 API = config.API_URL
+
+
+def code(path: str, symbol: str = "", label: str = "code") -> str:
+    """Markdown link that opens the file in the system map's Code tab, with `symbol` highlighted."""
+    return f"[</> {label}]({config.VIEWER_PUBLIC_URL}/#code/{path}{'@' + symbol if symbol else ''})"
 st.set_page_config(page_title="Billing Resolution Copilot", layout="wide")
 
 
@@ -56,16 +61,20 @@ if res["outcome"] not in ("ok", "refused"):
 
 with st.expander("1 · Classification", expanded=True):
     st.write(f"**{c['category']}** · source: {c['source']} · screen: {res['screen']['reason'] or 'in scope'}")
+    st.caption(f"{code('app/classifier.py', 'classify')} · {code('app/guardrails.py', 'screen', 'screen')}")
     st.progress(float(c["confidence"]), text=f"confidence {c['confidence']:.2f}")
 
 with st.expander(f"2 · Retrieved tickets ({len(res['retrieved_tickets'])})", expanded=False):
+    st.caption(code("app/retrieval.py", "search"))
     if res["retrieved_tickets"]:
         st.dataframe(pd.DataFrame(res["retrieved_tickets"]), use_container_width=True, hide_index=True)
 
 with st.expander(f"3 · Tool calls ({len(res['tool_calls'])})", expanded=True):
+    st.caption(f"{code('app/agent.py', 'tool_loop', 'tool loop')} · {code('app/tool_schemas.py', label='tool schemas')}")
     for call in res["tool_calls"]:
         icon = "❌" if call["is_error"] else "🔧"
-        st.markdown(f"{icon} **step {call['step']} · {call['name']}** `{call['arguments']}` · {call['latency_ms']} ms")
+        st.markdown(f"{icon} **step {call['step']} · {call['name']}** `{call['arguments']}` · {call['latency_ms']} ms · "
+                    f"{code('app/tools.py', call['name'])}")
         out = call["result"]
         if isinstance(out, list) and out and isinstance(out[0], dict):
             df = pd.DataFrame(out)
@@ -82,6 +91,8 @@ with st.expander("4 · Suggested resolution", expanded=True):
     st.subheader(f"{sug['resolution_code']}  {badge} {sug['confidence']:.2f}")
     if sug["needs_human_review"]:
         st.warning("Needs human review")
+    st.caption(f"{code('app/prompts/v1/system.md', label='prompt')} · {code('app/schemas.py', 'Suggestion', 'schema')} · "
+               f"{code('app/guardrails.py', 'check_citations', 'citation checks')}")
     st.write(sug["summary"])
     for i, step in enumerate(sug["steps"], 1):
         st.write(f"{i}. {step}")

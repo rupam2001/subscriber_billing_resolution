@@ -51,6 +51,7 @@ function showTab(tab, push = true) {
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
   if (tab !== "map") closeDrawer();
   if (push && !location.hash.startsWith(`#${tab}`)) history.replaceState(null, "", `#${tab}`);
+  if (tab === "code") initCode();
   requestAnimationFrame(() => {
     if (tab === "map") drawMapEdges();
     if (tab === "pipelines") { drawLineageEdges(); $$(".tgraph").forEach(drawTaskEdges); }
@@ -58,7 +59,9 @@ function showTab(tab, push = true) {
 }
 
 function routeFromHash() {
-  const [tab, arg] = location.hash.replace("#", "").split("/");
+  const hash = location.hash.replace("#", "");
+  if (hash === "code" || hash.startsWith("code/")) { routeCode(hash.slice(5)); return; }
+  const [tab, arg] = hash.split("/");
   if (tab === "pipelines") { showTab("pipelines", false); if (arg) focusDag(arg); }
   else if (tab === "data") { showTab("data", false); openData(arg || Object.keys(S.spec.data_sources)[0], false); }
   else { showTab("map", false); if (arg && S.nodeById[arg]) selectNode(arg); }
@@ -327,6 +330,7 @@ function renderDrawer(id, refresh = false) {
     ${n.data?.length ? `<div class="d-sec">Data</div>${n.data.map((ds) => `
       <div class="d-row"><span class="grow"><div class="mono">${esc(ds)}</div><div class="muted">prod: ${esc(S.spec.data_sources[ds].prod)}</div></span>
         <button class="btn sm" data-open-data="${ds}">View data</button></div>`).join("")}` : ""}
+    ${S.spec.node_code?.[id]?.length ? `<div class="d-sec">Code</div><div class="actions">${codeButtons(S.spec.node_code[id])}</div>` : ""}
     ${link ? `<div class="d-sec">Open</div><div class="actions"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open ${esc(n.link)} ↗</a></div>` : ""}`;
   bindActions(body);
   paintLive(body);
@@ -337,6 +341,10 @@ function bindActions(root) {
   $$("[data-goto-dag]", root).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); gotoDag(b.dataset.gotoDag); }));
   $$("[data-trigger]", root).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); triggerDag(b.dataset.trigger, b); }));
   $$("[data-open-data]", root).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showTab("data"); openData(b.dataset.openData); }));
+  $$("[data-code]", root).forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openCode(b.dataset.code, { symbol: b.dataset.symbol, line: b.dataset.line && Number(b.dataset.line) });
+  }));
   $$("[data-goto-node]", root).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showTab("map"); requestAnimationFrame(() => selectNode(b.dataset.gotoNode)); }));
 }
 
@@ -460,7 +468,8 @@ function renderTaskDetail(key) {
       <span>duration</span><span>${ti?.duration ? ti.duration.toFixed(1) + " s" : "—"}</span>
       <span>local</span><span>${esc(node.local.tech)}</span>
       <span>prod</span><span style="color:var(--prod)">${esc(node.prod.tech)}</span>
-      <span>fallback</span><span><code>python -m pipelines.…</code></span></div>
+      <span>run by hand</span><span><code>${esc(taskCmd(key))}</code></span></div>
+    <div class="actions">${codeButtons(S.spec.task_code?.[key])}</div>
     <div class="actions">
       <button class="btn sm" data-goto-node="${node.id}">Show on map</button>
       ${t.outputs.map((o) => `<button class="btn sm" data-open-data="${o}">View ${esc(o.split(".").slice(1).join("."))}</button>`).join("")}
@@ -468,6 +477,11 @@ function renderTaskDetail(key) {
     </div>`;
   bindActions(el);
   paintLive(el);
+}
+
+function taskCmd(key) {
+  const ref = (S.spec.task_code?.[key] || []).find((r) => r.label === "Task code");
+  return ref ? `python -m ${ref.path.replace(/\.py$/, "").replaceAll("/", ".")}${ref.symbol ? " " + ref.symbol : ""}` : "—";
 }
 
 function gotoDag(id) { showTab("pipelines"); requestAnimationFrame(() => focusDag(id)); }

@@ -27,6 +27,7 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 - [x] V.3 UI: Architecture (4 lanes, Local / Local→Prod / Production), Pipelines (lineage + task graphs + trigger + logs), Data explorer (+ Delta versions)
 - [x] V.4 `viewer` service in Compose (:8090), `./lakehouse` mounted read-only
 - [x] V.5 Verified Delta preview, filter and history against a temp table (then removed)
+- [x] V.7 Code tab: Monaco (VS Code editor) read-only IDE with explorer, tabs, filter; task / map box → file with the function highlighted; deep links `#code/<path>@<symbol>` also used by the Streamlit panels
 - [ ] V.6 Re-verify against the live stack after Phases 1–3 (green statuses, trigger works, real rows)
 
 ## Phase 0: Repo hygiene

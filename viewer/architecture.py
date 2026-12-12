@@ -446,6 +446,37 @@ LANES = [
 ]
 
 
+# ── Code behind each box (the viewer's Code tab). "path#symbol" highlights that function. ──
+CODE = {
+    "orchestrator": ["dags/common.py", "docker-compose.yml", "docker/airflow-entrypoint.sh"],
+    "sources": ["data_gen/generate.py", "data_gen/templates.py"],
+    "landing": ["data_gen/generate.py#main"],
+    "spark_bronze": ["spark_jobs/bronze.py#run"],
+    "spark_silver": ["spark_jobs/silver.py#merge", "spark_jobs/dq.py", "app/pii.py"],
+    "spark_gold": ["spark_jobs/gold.py#RULES", "spark_jobs/gold.py#iforest"],
+    "publish": ["spark_jobs/publish_serving.py#to_pg", "spark_jobs/publish_serving.py#ledger_to_es"],
+    "kb_build": ["spark_jobs/curate_kb.py", "pipelines/build_kb.py#select"],
+    "training": ["pipelines/train_classifier.py#train"],
+    "audit": ["app/audit.py#write", "sql/init/01_init.sql"],
+    "observability": ["app/audit.py#trace"],
+    "lakehouse": ["spark_jobs/common.py#get_spark"],
+    "serving": ["sql/init/01_init.sql"],
+    "search": ["common_es.py"],
+    "registry": ["pipelines/train_classifier.py#register"],
+    "cx_ui": ["ui/app.py"],
+    "api": ["app/main.py"],
+    "agent": ["app/agent.py#tool_loop", "app/agent.py#suggest", "app/prompts/v1/system.md"],
+    "classifier": ["app/classifier.py#classify"],
+    "mcp_client": ["app/mcp_server.py"],
+    "tools": ["app/tools.py", "app/tool_schemas.py"],
+    "retrieval": ["app/retrieval.py#search"],
+    "llm": ["app/llm.py", "app/llm_claude.py#ClaudeAdapter", "app/llm_openai.py#OpenAICompatAdapter"],
+    "guardrails": ["app/guardrails.py#screen", "app/guardrails.py#check_citations"],
+    "evaluation": ["eval/golden_set.jsonl"],
+    "briefing": [],
+}
+
+
 def spec(public_urls: dict, llm: dict) -> dict:
     return {
         "lanes": LANES,

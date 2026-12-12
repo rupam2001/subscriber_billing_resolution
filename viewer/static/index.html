@@ -19,6 +19,7 @@
     <button class="tab active" data-tab="map">Architecture</button>
     <button class="tab" data-tab="pipelines">Pipelines</button>
     <button class="tab" data-tab="data">Data</button>
+    <button class="tab" data-tab="code">Code</button>
   </nav>
   <div class="services" id="services"></div>
 </header>
@@ -77,6 +78,21 @@
       <div class="data-main" id="dataMain"></div>
     </div>
   </section>
+  <!-- ── Code ─────────────────────────────────────────────────── -->
+  <section class="view" id="view-code">
+    <div class="ide">
+      <aside class="ide-side">
+        <div class="ide-side-head"><span>EXPLORER</span><span class="muted" id="ideRoot"></span></div>
+        <input class="ide-filter" id="ideFilter" placeholder="Filter files…" spellcheck="false">
+        <div class="ide-tree" id="ideTree"></div>
+      </aside>
+      <div class="ide-main">
+        <div class="ide-tabs" id="ideTabs"></div>
+        <div class="ide-crumb" id="ideCrumb"></div>
+        <div class="ide-editor" id="ideEditor"><div class="ide-empty">Open a file from the explorer, or click <b>&lt;/&gt; code</b> on a pipeline task or a box on the map.</div></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <aside class="drawer" id="drawer" aria-hidden="true">
@@ -85,6 +101,7 @@
 </aside>
 
 <div class="toasts" id="toasts"></div>
+<script src="/static/code.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

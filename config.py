@@ -40,6 +40,7 @@ KIBANA_PUBLIC_URL = _env("KIBANA_PUBLIC_URL", f"http://localhost:{KIBANA_PORT}")
 MLFLOW_PUBLIC_URL = _env("MLFLOW_PUBLIC_URL", f"http://localhost:{MLFLOW_PORT}")
 API_PUBLIC_URL = _env("API_PUBLIC_URL", f"http://localhost:{API_PORT}")
 UI_PUBLIC_URL = _env("UI_PUBLIC_URL", f"http://localhost:{UI_PORT}")
+VIEWER_PUBLIC_URL = _env("VIEWER_PUBLIC_URL", f"http://localhost:{VIEWER_PORT}")
 LANGFUSE_PUBLIC_URL = _env("LANGFUSE_PUBLIC_URL", f"http://localhost:{LANGFUSE_PORT}")
 
 # ── Airflow REST API (basic auth) ────────────────────────────────────────────

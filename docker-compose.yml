@@ -159,9 +159,11 @@ services:
     environment:
       VIEWER_PORT: 8090
       LAKEHOUSE_DIR: /lakehouse
+      CODE_ROOT: /code
     ports: ["${VIEWER_PORT:-8090}:8090"]
     volumes:
       - ./viewer/static:/srv/viewer/static:ro
+      - .:/code:ro                       # Code tab: read-only view of the repo
       - ./lakehouse:/lakehouse:ro
 
 volumes:
