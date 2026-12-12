@@ -34,7 +34,7 @@ function loadMonaco() {
 function rememberBack() {
   const cur = $(".view.active");
   if (!cur || cur.id === "view-code") return;
-  IDE.back = { tab: cur.id.replace("view-", ""), hash: location.hash, scroll: window.scrollY, node: S.selected };
+  IDE.back = { tab: cur.id.replace("view-", ""), hash: location.hash, scroll: window.scrollY, node: S.selected, drawer: $("#drawer").classList.contains("open") };
 }
 
 function closeIde() {
@@ -42,7 +42,7 @@ function closeIde() {
   showTab(b.tab, false);
   history.replaceState(null, "", b.hash || `#${b.tab}`);
   requestAnimationFrame(() => {
-    if (b.tab === "map" && b.node) selectNode(b.node);       // reopen the side panel you came from
+    if (b.tab === "map" && b.node) { selectNode(b.node); if (b.drawer) renderDrawer(b.node); }   // same selection + panel
     window.scrollTo(0, b.scroll);
   });
 }

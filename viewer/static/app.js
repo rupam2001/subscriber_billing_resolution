@@ -40,10 +40,11 @@ function bindChrome() {
     requestAnimationFrame(drawMapEdges);
   }));
   $("#labelsToggle").addEventListener("change", (e) => $("#mapEdges").classList.toggle("labels", e.target.checked));
-  $("#drawerClose").addEventListener("click", () => selectNode(null));
+  $("#drawerClose").addEventListener("click", closeDrawer);   // keeps the highlight
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if ($("#view-code").classList.contains("active")) { if (!e.target.closest?.(".monaco-editor")) closeIde(); }
+    else if ($("#drawer").classList.contains("open")) closeDrawer();
     else selectNode(null);
   });
   window.addEventListener("hashchange", routeFromHash);
@@ -124,6 +125,11 @@ function paintLive(root) {
       ? runs.map((r) => `<i class="r st-${r.state}" title="${esc(r.run_id)} · ${esc(r.state)}"></i>`).join("")
       : `<span class="lbl">—</span>`);
   });
+  $$("[data-details]", root).forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (S.selected !== b.dataset.details) selectNode(b.dataset.details);
+    renderDrawer(b.dataset.details);
+  }));
   $$("[data-trigger]", root).forEach((b) => {
     const info = S.dags.dags?.[b.dataset.trigger];
     b.disabled = !S.dags.reachable || (info && !info.deployed);
@@ -185,7 +191,8 @@ function cardNode(n) {
       `<button class="n-tbl" data-open-data="${d}">${esc(d.split(".").slice(2).join("."))}</button>`).join("")}</div>` : "";
   }).join("")}</div>` : "";
   return h(`<div class="node k-${n.kind}-n" data-node="${n.id}" ${n.probe ? `data-probe="${n.probe}"` : ""}>
-    <div class="n-head">${n.probe ? `<span class="dot unknown"></span>` : ""}<span class="n-name">${esc(n.name)}</span></div>
+    <div class="n-head">${n.probe ? `<span class="dot unknown"></span>` : ""}<span class="n-name">${esc(n.name)}</span>
+      <button class="n-details" data-details="${n.id}" title="Open the side panel">Details ›</button></div>
     ${lines(n)}${chips}${bar}</div>`);
 }
 
@@ -193,7 +200,8 @@ function bannerNode(n) {
   const chips = S.spec.dags.map((d) =>
     `<button class="chip" data-dag-state="${d.id}" data-goto-dag="${d.id}"><span class="cdot"></span><span class="mono">${d.id}</span><span class="ctext">…</span></button>`).join("");
   const el = h(`<div class="node banner-node k-compute-n" data-node="${n.id}" data-probe="${n.probe}">
-    <div class="n-head"><span class="dot unknown"></span><span class="n-name">${esc(n.name)}</span></div>
+    <div class="n-head"><span class="dot unknown"></span><span class="n-name">${esc(n.name)}</span>
+      <button class="n-details" data-details="${n.id}" title="Open the side panel">Details ›</button></div>
     <div class="b-lines">${lines(n)}</div><div class="chips">${chips}</div></div>`);
   $$("[data-goto-dag]", el).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); gotoDag(b.dataset.gotoDag); }));
   return el;
@@ -296,8 +304,12 @@ function selectNode(id) {
     el.classList.toggle("sel", el.dataset.node === id);
     el.classList.toggle("faded", !!id && !nbrs.has(el.dataset.node));
   });
+  $("#map").classList.toggle("focus", !!id);
   highlightEdges(id, false);
-  if (id) { renderDrawer(id); history.replaceState(null, "", `#map/${id}`); }
+  if (id) {
+    if ($("#drawer").classList.contains("open")) renderDrawer(id, true);   // panel already open: follow the selection
+    history.replaceState(null, "", `#map/${id}`);
+  }
   else { closeDrawer(); if (location.hash.startsWith("#map/")) history.replaceState(null, "", "#map"); }
 }
 

@@ -317,3 +317,18 @@ table.data td.num { font-variant-numeric: tabular-nums; text-align: right; }
 .code-hl { background: rgba(250, 204, 21, .14); }
 .code-hl-glyph { background: #facc15; width: 3px !important; margin-left: 3px; }
 .btn.code { font-family: var(--mono); }
+
+/* ── map focus: selected node + neighbours stand out, everything else goes dark ── */
+.map.focus::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 14px;
+  background: rgba(15, 23, 42, .62); pointer-events: none; }
+.map.focus svg.edges { z-index: 4; }
+.map.focus svg.edges > path:not(.hl) { opacity: .04; }
+.map.focus svg.edges text.hl { fill: #fff; stroke: rgba(15, 23, 42, .9); }
+.map.focus .node:not(.faded) { z-index: 5; }
+.map.focus .node.faded { opacity: 1; filter: grayscale(1) brightness(.42); box-shadow: none; }
+.map.focus .band { filter: brightness(.6); }
+.map.focus .node:not(.faded):not(.sel) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--kc) 55%, transparent), var(--shadow-lg); }
+.n-details { display: none; margin-left: auto; flex: none; border: 0; border-radius: 6px; padding: 2px 8px; font-size: 11px;
+  font-weight: 650; background: var(--kc, #111827); color: #fff; cursor: pointer; }
+.node.sel .n-details { display: inline-block; }
+.n-details:hover { filter: brightness(1.15); }
