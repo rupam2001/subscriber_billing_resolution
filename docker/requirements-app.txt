@@ -1,0 +1,15 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.3
+httpx==0.28.1
+psycopg[binary]==3.2.3
+elasticsearch==8.15.1
+torch==2.5.1
+sentence-transformers==3.3.1
+scikit-learn==1.5.2
+pandas==2.2.3
+mlflow-skinny==2.17.2
+anthropic==0.40.0
+openai==1.57.0
+langfuse==2.56.1
+mcp==1.2.0

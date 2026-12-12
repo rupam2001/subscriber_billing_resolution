@@ -5,6 +5,9 @@ Two kinds of URL exist for each service:
   *_PUBLIC_URL  how your browser reaches it (localhost + host port)
 """
 import os
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
 
 
 def _env(name: str, default: str) -> str:
@@ -75,8 +78,14 @@ LANGFUSE_PUBLIC_KEY = _env("LANGFUSE_PUBLIC_KEY", "pk-lf-local")
 LANGFUSE_SECRET_KEY = _env("LANGFUSE_SECRET_KEY", "sk-lf-local")
 
 # ── Lakehouse / Spark ────────────────────────────────────────────────────────
-LAKEHOUSE_DIR = _env("LAKEHOUSE_DIR", "/lakehouse")
-SPARK_DRIVER_MEMORY = _env("SPARK_DRIVER_MEMORY", "2g")
+LAKEHOUSE_DIR = _env("LAKEHOUSE_DIR", str(REPO / "lakehouse"))
+DATA_DIR = _env("DATA_DIR", str(REPO / "data"))
+SPARK_DRIVER_MEMORY = _env("SPARK_DRIVER_MEMORY", "1g")
+
+# ── Retrieval models ─────────────────────────────────────────────────────────
+EMBED_MODEL = _env("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+RERANK_MODEL = _env("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+CLASSIFIER_NAME = _env("CLASSIFIER_NAME", "ticket-classifier")
 
 # ── Misc ─────────────────────────────────────────────────────────────────────
 SEED = int(_env("SEED", "42"))
