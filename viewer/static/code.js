@@ -30,11 +30,29 @@ function loadMonaco() {
   return IDE.ready;
 }
 
+// ── close: go back to exactly where you were ─────────────────────────────────
+function rememberBack() {
+  const cur = $(".view.active");
+  if (!cur || cur.id === "view-code") return;
+  IDE.back = { tab: cur.id.replace("view-", ""), hash: location.hash, scroll: window.scrollY, node: S.selected };
+}
+
+function closeIde() {
+  const b = IDE.back || { tab: "map", hash: "#map", scroll: 0, node: null };
+  showTab(b.tab, false);
+  history.replaceState(null, "", b.hash || `#${b.tab}`);
+  requestAnimationFrame(() => {
+    if (b.tab === "map" && b.node) selectNode(b.node);       // reopen the side panel you came from
+    window.scrollTo(0, b.scroll);
+  });
+}
+
 async function initCode() {
   if (!IDE.tree) {
     const r = await (await fetch("/api/code/tree")).json();
     IDE.tree = r.tree;
     $("#ideRoot").textContent = r.root;
+    $("#ideClose").addEventListener("click", closeIde);
     $("#ideFilter").addEventListener("input", (e) => { IDE.filter = e.target.value.trim().toLowerCase(); renderTree(); });
     renderTree();
   }

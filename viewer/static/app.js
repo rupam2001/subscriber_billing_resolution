@@ -41,12 +41,17 @@ function bindChrome() {
   }));
   $("#labelsToggle").addEventListener("change", (e) => $("#mapEdges").classList.toggle("labels", e.target.checked));
   $("#drawerClose").addEventListener("click", () => selectNode(null));
-  document.addEventListener("keydown", (e) => e.key === "Escape" && selectNode(null));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if ($("#view-code").classList.contains("active")) { if (!e.target.closest?.(".monaco-editor")) closeIde(); }
+    else selectNode(null);
+  });
   window.addEventListener("hashchange", routeFromHash);
   new ResizeObserver(() => { drawMapEdges(); drawLineageEdges(); $$(".tgraph").forEach(drawTaskEdges); }).observe(document.body);
 }
 
 function showTab(tab, push = true) {
+  if (tab === "code") rememberBack();
   $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
   if (tab !== "map") closeDrawer();

@@ -302,7 +302,10 @@ table.data td.num { font-variant-numeric: tabular-nums; text-align: right; }
 .ide-row .tw { width: 12px; display: inline-block; color: #8b9098; font-size: 10px; }
 .ide-row .ic { width: 16px; text-align: center; font-size: 11px; font-weight: 700; }
 .ide-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.ide-tabs { display: flex; background: #181818; overflow-x: auto; min-height: 35px; border-bottom: 1px solid #2b2f36; }
+.ide-bar { display: flex; background: #181818; border-bottom: 1px solid #2b2f36; }
+.ide-close { margin-left: auto; flex: none; border: 0; background: transparent; color: #cfd3d8; font-size: 12.5px; padding: 0 14px; cursor: pointer; }
+.ide-close:hover { background: #c42b1c; color: #fff; }
+.ide-tabs { flex: 1; display: flex; background: #181818; overflow-x: auto; min-height: 35px; }
 .ide-tab { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; font-size: 12.5px; color: #9da3ab; border-right: 1px solid #2b2f36; cursor: pointer; white-space: nowrap; }
 .ide-tab.on { background: #1e1e1e; color: #fff; box-shadow: inset 0 1px 0 #3b82f6; }
 .ide-tab .x { opacity: .5; padding: 0 3px; border-radius: 3px; }
