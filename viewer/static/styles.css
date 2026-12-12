@@ -332,3 +332,13 @@ table.data td.num { font-variant-numeric: tabular-nums; text-align: right; }
   font-weight: 650; background: var(--kc, #111827); color: #fff; cursor: pointer; }
 .node.sel .n-details { display: inline-block; }
 .n-details:hover { filter: brightness(1.15); }
+
+/* incoming vs outgoing while a node is selected; lit edges sit above the cards so short hops stay visible */
+.map.focus svg.edges { z-index: 6; }
+svg.edges path.hl { stroke-width: 2.6; }
+svg.edges path.hl.in { stroke: #0ea5e9 !important; stroke-width: 3; }
+svg.edges text.hl.in { fill: #0ea5e9; font-weight: 700; }
+.map.focus svg.edges text.hl.in { fill: #7dd3fc; }
+.e.e-in { background: #0ea5e9; height: 3px; } .e.e-out { background: #d97706; height: 3px; }
+.legend .focus-legend { display: none; align-items: center; gap: 12px; }
+body:has(.map.focus) .legend .focus-legend { display: inline-flex; }

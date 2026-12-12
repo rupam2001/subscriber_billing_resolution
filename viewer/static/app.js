@@ -209,7 +209,7 @@ function bannerNode(n) {
 
 function buildMarkers(svg) {
   const defs = document.createElementNS(SVGNS, "defs");
-  const colors = { def: "#aab3bf", data: "#0d9488", call: "#d97706", read: "#64748b", model: "#9333ea" };
+  const colors = { def: "#aab3bf", data: "#0d9488", call: "#d97706", read: "#64748b", model: "#9333ea", in: "#0ea5e9" };
   for (const [k, c] of Object.entries(colors)) {
     defs.insertAdjacentHTML("beforeend",
       `<marker id="arr-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${c}"/></marker>`);
@@ -280,7 +280,7 @@ function addPath(svg, p0, c1, c2, p3, e, key) {
   if (e.label) {
     const t = document.createElementNS(SVGNS, "text");
     const mx = (p0[0] + 3 * c1[0] + 3 * c2[0] + p3[0]) / 8, my = (p0[1] + 3 * c1[1] + 3 * c2[1] + p3[1]) / 8;
-    t.setAttribute("x", mx); t.setAttribute("y", my + 3); t.setAttribute("text-anchor", "middle");
+    t.setAttribute("x", mx); t.setAttribute("y", my - 6);   // label sits above the line so short hops stay visible t.setAttribute("text-anchor", "middle");
     t.textContent = e.label; t.dataset.key = key;
     svg.append(t);
   }
@@ -291,8 +291,10 @@ function highlightEdges(id, hover) {
   $$(":scope > path, :scope > text", svg).forEach((el) => {
     const [a, b] = el.dataset.key.split(">");
     const on = id && (a === id || b === id);
+    const incoming = !!id && b === id;                  // arrow flowing INTO the selected node
     el.classList.toggle("hl", !!on);
-    if (el.tagName === "path") el.setAttribute("marker-end", `url(#arr-${on ? el.classList[0] : "def"})`);
+    el.classList.toggle("in", incoming);
+    if (el.tagName === "path") el.setAttribute("marker-end", `url(#arr-${incoming ? "in" : on ? el.classList[0] : "def"})`);
   });
   svg.classList.toggle("dim", !!id && !hover ? true : !!S.selected);
 }
