@@ -64,7 +64,8 @@ class OpenAICompatAdapter:
                 msg: dict = {"role": "assistant", "content": m["content"] or None}
                 if m.get("tool_calls"):
                     msg["tool_calls"] = [{"id": c.id, "type": "function",
-                                          "function": {"name": c.name, "arguments": json.dumps(c.arguments)}}
+                                          "function": {"name": c.name, "arguments": json.dumps(c.arguments)},
+                                          **({"extra_content": c.extra} if c.extra else {})}
                                          for c in m["tool_calls"]]
                 out.append(msg)
             elif m["role"] == "tool":
@@ -87,7 +88,7 @@ class OpenAICompatAdapter:
         except openai.APIConnectionError as e:
             raise LLMError(f"{self.provider} LLM unreachable: {e}") from e
         except openai.APIStatusError as e:
-            raise LLMError(f"{self.provider} LLM error {e.status_code}: {e.message}") from e
+            raise LLMError(f"{self.provider} LLM error {e.status_code}: {str(e.message)[:240]}") from e   # Google 429 bodies are several KB
         msg = resp.choices[0].message
         calls = []
         for c in msg.tool_calls or []:
@@ -95,10 +96,11 @@ class OpenAICompatAdapter:
                 args = json.loads(c.function.arguments or "{}")
             except json.JSONDecodeError:
                 args = {"_invalid_json": c.function.arguments}
-            calls.append(ToolCall(c.id, c.function.name, args))
+            # Gemini 3 attaches extra_content.google.thought_signature and rejects the next turn without it
+            calls.append(ToolCall(c.id, c.function.name, args, (c.model_extra or {}).get("extra_content")))
         u = resp.usage
         inp, out = (u.prompt_tokens, u.completion_tokens) if u else (0, 0)
         cached = getattr(getattr(u, "prompt_tokens_details", None), "cached_tokens", 0) or 0
         return LLMResponse(text=msg.content or "", tool_calls=calls,
                            usage=Usage(inp - cached, out, cached, 0, price(model, inp - cached, out, cached)),
-                           model=model, raw=None)
+                           model=resp.model or model, raw=None)   # the exact version served, e.g. behind a -latest alias

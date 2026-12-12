@@ -85,6 +85,9 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
     "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
+    # Gemini paid-tier list prices (USD / 1M tokens); a free-tier key is billed $0, so these are "what it would cost"
+    "gemini-2.5-flash": (0.30, 2.50, 0.03, 0.0),
+    "gemini-2.5-flash-lite": (0.10, 0.40, 0.01, 0.0),
 }
 
 # ── Langfuse (self-hosted tracing) ───────────────────────────────────────────
