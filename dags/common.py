@@ -1,5 +1,5 @@
 """Shared DAG helpers: every task is `python -m <module>` in the repo, so it also runs without Airflow."""
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from airflow.datasets import Dataset
 from airflow.operators.bash import BashOperator
@@ -9,7 +9,8 @@ GOLD_PUBLISHED = Dataset("lakehouse://gold_published")
 KB_READY = Dataset("es://kb_ready")
 CHAMPION_REGISTERED = Dataset("mlflow://champion_registered")
 
-DEFAULTS = {"owner": "copilot", "retries": 0}
+# 2 retries: on an 8 GB Docker VM a Spark JVM is sometimes OOM-killed while other containers load models.
+DEFAULTS = {"owner": "copilot", "retries": 2, "retry_delay": timedelta(seconds=45)}
 START = datetime(2026, 1, 1)
 
 
