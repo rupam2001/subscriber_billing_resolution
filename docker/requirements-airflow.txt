@@ -13,7 +13,7 @@ sentence-transformers==3.3.1
 psycopg[binary]==3.2.3
 elasticsearch==8.15.1
 # LLM + documents (eval and briefing run in Airflow)
-anthropic==0.40.0
+anthropic==2.20.0
 openai==1.57.0
 python-docx==1.1.2
 python-pptx==1.0.2

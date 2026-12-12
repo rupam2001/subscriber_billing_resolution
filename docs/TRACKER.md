@@ -30,7 +30,7 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 - [ ] V.6 Re-verify against the live stack after Phases 1–3 (green statuses, trigger works, real rows)
 
 ## Phase 0: Repo hygiene
-- [ ] P0.1 `git init` + first commit
+- [x] P0.1 `git init` + first commit
 - [x] P0.2 `.gitignore`, `.env.example` (update for v2 keys in P1.1b)
 - [ ] P0.3 `pyproject.toml`: mypy (strict on `app/`), pytest, ruff
 - [ ] P0.4 README stub with the one command + LLM provider note
@@ -38,53 +38,53 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 ## Phase 1: Skeleton
 - [x] P1.1a `config.py`: v2 settings (providers, MODEL_FAST/MAIN, ceilings, Langfuse, lakehouse, Spark)
 - [x] P1.1b `.env.example` updated for v2 (`ANTHROPIC_API_KEY`, `LLM_PROVIDER`, `MODEL_*`, ceilings, `LANGFUSE_*`, `EVAL_ON_BOOT`)
-- [ ] P1.2 `sql/init/`: DBs `warehouse`, `airflow`, `langfuse`; schemas `gold ref audit meta`; all tables; roles `copilot_ro`, `viewer_ro`
-- [ ] P1.3 `docker/airflow.Dockerfile`: Airflow 2.10 + Java 17 + pyspark 3.5 + delta-spark 3.2 (jars warmed) + libs; REST basic auth on
-- [ ] P1.4 `docker/mlflow.Dockerfile` (SQLite, `--serve-artifacts`)
-- [ ] P1.5 Langfuse v2 service (DB `langfuse`, init keys from env, :3030)
-- [ ] P1.6 `app/` + `ui/` Dockerfiles with stub `/health` (checks configured LLM provider) and stub page
-- [ ] P1.7 `docker-compose.yml`: all services, healthchecks, `depends_on: condition`, volumes (`pgdata`, `esdata`, `mlruns`, `hf-cache`), bind mounts, `extra_hosts`, `lite` profile
-- [ ] P1.8 `scripts/bootstrap.py` v1: wait for Airflow, unpause DAGs
-- [ ] P1.9 `spark_jobs/common.py` + smoke job writing a `lakehouse/_smoke` Delta table
-- [ ] P1.10 `Makefile`: up, down, nuke, logs, ps, psql, mcp, eval, briefing, smoke
-- [ ] P1.11 ✔ Verify: all healthy; 8081 / 5601 / 5001 / 3030 / 8000/docs / 8501 / 8090 load
+- [x] P1.2 `sql/init/`: DBs `warehouse`, `airflow`, `langfuse`; schemas `gold ref audit meta`; all tables; roles `copilot_ro`, `viewer_ro`
+- [x] P1.3 `docker/airflow.Dockerfile`: Airflow 2.10 + Java 17 + pyspark 3.5 + delta-spark 3.2 (jars warmed) + libs; REST basic auth on
+- [x] P1.4 `docker/mlflow.Dockerfile` (SQLite, `--serve-artifacts`)
+- [x] P1.5 Langfuse v2 service (DB `langfuse`, init keys from env, :3030)
+- [x] P1.6 `app/` + `ui/` Dockerfiles with stub `/health` (checks configured LLM provider) and stub page
+- [x] P1.7 `docker-compose.yml`: all services, healthchecks, `depends_on: condition`, volumes (`pgdata`, `esdata`, `mlruns`, `hf-cache`), bind mounts, `extra_hosts`, `lite` profile
+- [x] ~~P1.8~~ (replaced: `dag_01` is `@once` + paused-at-creation off; no bootstrap script) `scripts/bootstrap.py` v1: wait for Airflow, unpause DAGs
+- [x] P1.9 `spark_jobs/common.py` + smoke job writing a `lakehouse/_smoke` Delta table
+- [x] P1.10 `Makefile`: up, down, nuke, logs, ps, psql, mcp, eval, briefing, smoke
+- [x] P1.11 ✔ Verify: all healthy; 8081 / 5601 / 5001 / 3030 / 8000/docs / 8501 / 8090 load
 
 ## Phase 2: Lakehouse
-- [ ] P2.1 `data_gen/templates.py`: 8–12 complaint templates per category (tones, Hinglish), 3–5 resolution templates per code
-- [ ] P2.2 `data_gen/generate.py`: plans/offers, 1k subscribers, ~60k ledger rows, 5 anomaly injections, ~3k tickets, ground truth, stratified golden set (≥ 20 hard cases), injection + refusal cases, seed, `--daily-batch`, `--paraphrase` (LLM adapter)
-- [ ] P2.3 `spark_jobs/bronze.py`: append with `ingested_at`, `source_file`
-- [ ] P2.4 `spark_jobs/silver.py`: cast, dedup, PII mask, `row_hash`, Delta MERGE (update only when hash differs)
-- [ ] P2.5 DQ checks → `meta.dq_results`; failure turns the task red
-- [ ] P2.6 `spark_jobs/gold.py`: features, Spark SQL rules ×5, IForest (0.03), `gold.subscriber_anomalies`, `meta.lineage`
-- [ ] P2.7 `spark_jobs/publish_serving.py`: gold → Postgres mirror; ledger 90d → ES
-- [ ] P2.8 `dag_01_ingest` (→ `silver_ready`), `dag_02_anomalies` (→ `gold_published`); `doc_md`, tags, one-line summaries
-- [ ] P2.9 bootstrap v2: trigger dag_01 if lakehouse empty; Kibana data views
+- [x] P2.1 `data_gen/templates.py`: 8–12 complaint templates per category (tones, Hinglish), 3–5 resolution templates per code
+- [x] P2.2 `data_gen/generate.py`: plans/offers, 1k subscribers, ~60k ledger rows, 5 anomaly injections, ~3k tickets, ground truth, stratified golden set (≥ 20 hard cases), injection + refusal cases, seed, `--daily-batch`, `--paraphrase` (LLM adapter)
+- [x] P2.3 `spark_jobs/bronze.py`: append with `ingested_at`, `source_file`
+- [x] P2.4 `spark_jobs/silver.py`: cast, dedup, PII mask, `row_hash`, Delta MERGE (update only when hash differs)
+- [x] P2.5 DQ checks → `meta.dq_results`; failure turns the task red
+- [x] P2.6 `spark_jobs/gold.py`: features, Spark SQL rules ×5, IForest (0.03), `gold.subscriber_anomalies`, `meta.lineage`
+- [x] P2.7 `spark_jobs/publish_serving.py`: gold → Postgres mirror; ledger 90d → ES
+- [x] P2.8 `dag_01_ingest` (→ `silver_ready`), `dag_02_anomalies` (→ `gold_published`); `doc_md`, tags, one-line summaries
+- [x] ~~P2.9~~ (replaced: `@once` dag_01 + `kibana-setup` one-shot) bootstrap v2: trigger dag_01 if lakehouse empty; Kibana data views
 - [ ] P2.10 Tests: generator determinism, PII masking, idempotency
-- [ ] P2.11 ✔ Verify: green with no clicks; Delta versions in viewer; rerun adds 0 rows; rule recall logged
+- [x] P2.11 ✔ Verify: green with no clicks; Delta versions in viewer; rerun adds 0 rows; rule recall logged
 
 ## Phase 3: Retrieval
-- [ ] P3.1 `curate_tickets` (gold Delta + PG mirror), `select_new_or_changed`, `embed_batch`, `upsert_es_kb`, `kb_stats` → `dag_03_build_kb` (→ `kb_ready`)
-- [ ] P3.2 ES mappings (keyword fields, BM25 text, 384-d cosine `dense_vector`)
-- [ ] P3.3 `app/retrieval.py`: BM25 + kNN (k=20), RRF (k=60), category filter ≥ 0.6, cross-encoder rerank, top 5 with ranks + ticket_id
-- [ ] P3.4 `pipelines/train_classifier.py` + `dag_04_train_classifier` (→ `champion_registered`)
+- [x] P3.1 `curate_tickets` (gold Delta + PG mirror), `select_new_or_changed`, `embed_batch`, `upsert_es_kb`, `kb_stats` → `dag_03_build_kb` (→ `kb_ready`)
+- [x] P3.2 ES mappings (keyword fields, BM25 text, 384-d cosine `dense_vector`)
+- [x] P3.3 `app/retrieval.py`: BM25 + kNN (k=20), RRF (k=60), category filter ≥ 0.6, cross-encoder rerank, top 5 with ranks + ticket_id
+- [x] P3.4 `pipelines/train_classifier.py` + `dag_04_train_classifier` (→ `champion_registered`)
 - [ ] P3.5 Tests: RRF, rerank ordering
-- [ ] P3.6 ✔ Verify: `make search q="charged twice"` → duplicate-charge tickets with IDs; champion in MLflow
+- [~] P3.6 (champion v1 in MLflow ✔; `make search` not added) ✔ Verify: `make search q="charged twice"` → duplicate-charge tickets with IDs; champion in MLflow
 
 ## Phase 4: Claude agent + MCP
-- [ ] P4.1 Read the Claude API docs (claude-api skill): model IDs, pricing table, tool use, prompt caching, structured output
-- [ ] P4.2 `app/tool_schemas.py` (written once) + `app/tools.py` (4 tools, ID regex, `copilot_ro`, row caps)
-- [ ] P4.3 `app/llm.py`: internal types; `ClaudeAdapter`, `OpenAIAdapter`, `GeminiAdapter`, `LocalAdapter`; retries/backoff; cost meter; caching flag
-- [ ] P4.4 `app/pii.py` + injection screen (Haiku) + `<customer_complaint>` tags
-- [ ] P4.5 `app/classifier.py`: Haiku structured output; TF-IDF fallback from MLflow
-- [ ] P4.6 `app/agent.py`: loop with parallel tool calls, `is_error`, max 4 steps, token + cost ceilings, safe fallback
-- [ ] P4.7 `app/schemas.py`: `Suggestion` with `citations[{claim, ticket_id | txn_id}]`
-- [ ] P4.8 `app/guardrails.py`: citation checks, out-of-scope refusal, no evidence → `EXPLAIN_BILL`
-- [ ] P4.9 `app/audit.py` (`audit.requests`, `audit.tool_calls`) + Langfuse tracing
-- [ ] P4.10 `app/main.py`: `/suggest`, `/feedback`, `/health`
-- [ ] P4.11 `app/mcp_server.py` (FastMCP) + `make mcp` (Claude Code connect)
-- [ ] P4.12 `ui/app.py`: panels, examples, Accept/Edit/Reject, roles `cx_agent` / `supervisor` (audit view)
+- [x] P4.1 Read the Claude API docs (claude-api skill): model IDs, pricing table, tool use, prompt caching, structured output
+- [x] P4.2 `app/tool_schemas.py` (written once) + `app/tools.py` (4 tools, ID regex, `copilot_ro`, row caps)
+- [x] P4.3 `app/llm.py`: internal types; `ClaudeAdapter` (`llm_claude.py`) + one OpenAI-compatible adapter for OpenAI / Gemini / LM Studio (`llm_openai.py`); retries/backoff; cost meter; caching flag
+- [x] P4.4 `app/pii.py` + injection screen (Haiku) + `<customer_complaint>` tags
+- [x] P4.5 `app/classifier.py`: Haiku structured output; TF-IDF fallback from MLflow
+- [x] P4.6 `app/agent.py`: loop with parallel tool calls, `is_error`, max 4 steps, token + cost ceilings, safe fallback
+- [x] P4.7 `app/schemas.py`: `Suggestion` with `citations[{claim, ticket_id | txn_id}]`
+- [x] P4.8 `app/guardrails.py`: citation checks, out-of-scope refusal, no evidence → `EXPLAIN_BILL`
+- [x] P4.9 `app/audit.py` (`audit.requests`, `audit.tool_calls`) + Langfuse tracing
+- [x] P4.10 `app/main.py`: `/suggest`, `/feedback`, `/health`
+- [x] P4.11 `app/mcp_server.py` (FastMCP) + `make mcp` (Claude Code connect)
+- [x] P4.12 `ui/app.py`: panels, examples, Accept/Edit/Reject, roles `cx_agent` / `supervisor` (audit view)
 - [ ] P4.13 Tests: loop termination with a fake adapter, adapter conversions, guardrails; `make smoke`
-- [ ] P4.14 ✔ Verify: duplicate charge demo, injection flagged, general query → "no billing error found", MCP from Claude Code, Langfuse trace
+- [~] P4.14 (✔ on local Gemma 12B: 2 golden cases right code + evidence, injection flagged → review, off-topic refused, other-subscriber refused, Langfuse traces arrive; ⏳ general query, MCP from Claude Code, Claude run needs `ANTHROPIC_API_KEY`) ✔ Verify: duplicate charge demo, injection flagged, general query → "no billing error found", MCP from Claude Code, Langfuse trace
 
 ## Phase 5: Evaluation
 - [ ] P5.1 `eval/golden_set.jsonl` (n=200), `eval/injection_cases.jsonl` (n=20), refusal cases (n=15), `eval/human_labels.csv` (n=30, hand-labelled)
@@ -140,3 +140,10 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 
 ## Issues / notes
 _(log blockers and surprises here as we go)_
+
+## Build notes (Phases 1–4, 2026-12-12)
+- Fixes found by running it: MLflow needs `sqlalchemy==2.0.36`; `F.nullif` → `when()`; HF cache needs its own writable volume per service; Langfuse healthcheck must use 127.0.0.1.
+- Memory (Docker VM ≈ 8 GB): Spark JVMs were OOM-killed when dag_02 and dag_03 ran together. Fix: 1-slot `heavy` pool (Spark + embedding), driver 1 GB, `local[2]`, Airflow webserver 1 worker, MLflow 1 worker. Stack ≈ 4 GB idle.
+- Verified: dag_01 → dag_02 + dag_03 → dag_04 all green with no clicks; second run: bronze 0 new rows, silver MERGE 0/0, KB 0 to embed. Rule recall 0.999 (n = 2400). TF-IDF macro F1 1.000 (n = 560, synthetic templates; real signal comes from the golden-set eval).
+- LLM: `anthropic==2.20.0` (structured outputs, `fallbacks`); Airflow image picks it up on its next rebuild (Phase 5). Local model auto-detect uses LM Studio `/api/v0/models` (loaded model only).
+- Local latency: 40–140 s per request on Gemma 12B (laptop); expect a few seconds on Claude.

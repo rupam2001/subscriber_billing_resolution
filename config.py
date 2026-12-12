@@ -55,6 +55,9 @@ WAREHOUSE_PASSWORD = _env("WAREHOUSE_PASSWORD", "warehouse")
 # Read-only role used by the viewer (SELECT on every warehouse schema, nothing else)
 VIEWER_PG_USER = _env("VIEWER_PG_USER", "viewer_ro")
 VIEWER_PG_PASSWORD = _env("VIEWER_PG_PASSWORD", "viewer_ro")
+# Read-only role used by the agent's tools (SELECT on gold + ref only)
+COPILOT_PG_USER = _env("COPILOT_PG_USER", "copilot_ro")
+COPILOT_PG_PASSWORD = _env("COPILOT_PG_PASSWORD", "copilot_ro")
 
 # ── LLM (provider-agnostic adapters, TRD §6) ─────────────────────────────────
 # claude | openai | gemini | local   (local = LM Studio / Ollama, OpenAI-compatible)
@@ -72,6 +75,16 @@ AGENT_MAX_STEPS = int(_env("AGENT_MAX_STEPS", "4"))
 AGENT_MAX_INPUT_TOKENS = int(_env("AGENT_MAX_INPUT_TOKENS", "20000"))
 AGENT_MAX_COST_USD = float(_env("AGENT_MAX_COST_USD", "0.05"))
 LLM_MAX_RETRIES = int(_env("LLM_MAX_RETRIES", "3"))
+LLM_TIMEOUT_S = float(_env("LLM_TIMEOUT_S", "120"))
+# Claude only: on a safety decline, re-run the request on a fallback model inside the same call
+CLAUDE_FALLBACKS = _env("CLAUDE_FALLBACKS", "true").lower() == "true"
+
+# USD per 1M tokens: (input, output, cache read, cache write 5-min). Unknown models (local) cost 0.
+PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
+    "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
+}
 
 # ── Langfuse (self-hosted tracing) ───────────────────────────────────────────
 LANGFUSE_PUBLIC_KEY = _env("LANGFUSE_PUBLIC_KEY", "pk-lf-local")
@@ -86,6 +99,10 @@ SPARK_DRIVER_MEMORY = _env("SPARK_DRIVER_MEMORY", "1g")
 EMBED_MODEL = _env("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 RERANK_MODEL = _env("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 CLASSIFIER_NAME = _env("CLASSIFIER_NAME", "ticket-classifier")
+RETRIEVE_K = 20             # BM25 and kNN candidates each
+RRF_K = 60                  # Reciprocal Rank Fusion constant
+CATEGORY_FILTER_MIN_CONF = 0.6
+TOP_K = 5                   # tickets kept after rerank
 
 # ── Misc ─────────────────────────────────────────────────────────────────────
 SEED = int(_env("SEED", "42"))
