@@ -1,0 +1,83 @@
+"""All settings, read from the environment (see .env.example). One place for ports, URLs and names.
+
+Two kinds of URL exist for each service:
+  *_URL         how containers reach the service (Compose service names)
+  *_PUBLIC_URL  how your browser reaches it (localhost + host port)
+"""
+import os
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name, default)
+
+
+# ── Host ports (what you type in the browser) ────────────────────────────────
+AIRFLOW_PORT = int(_env("AIRFLOW_PORT", "8081"))   # 8080 is often taken by other Airflow installs
+KIBANA_PORT = int(_env("KIBANA_PORT", "5601"))
+MLFLOW_PORT = int(_env("MLFLOW_PORT", "5001"))     # 5000 is taken by macOS AirPlay Receiver
+API_PORT = int(_env("API_PORT", "8000"))
+UI_PORT = int(_env("UI_PORT", "8501"))
+VIEWER_PORT = int(_env("VIEWER_PORT", "8090"))
+LANGFUSE_PORT = int(_env("LANGFUSE_PORT", "3030"))  # 3000/3001 are often taken by local dev servers
+ES_PORT = int(_env("ES_PORT", "9200"))
+PG_PORT = int(_env("PG_PORT", "5432"))
+
+# ── Internal URLs (container to container) ───────────────────────────────────
+AIRFLOW_URL = _env("AIRFLOW_URL", "http://airflow:8080")
+KIBANA_URL = _env("KIBANA_URL", "http://kibana:5601")
+MLFLOW_URL = _env("MLFLOW_URL", "http://mlflow:5000")
+API_URL = _env("API_URL", "http://api:8000")
+UI_URL = _env("UI_URL", "http://ui:8501")
+ES_URL = _env("ES_URL", "http://elasticsearch:9200")
+LANGFUSE_URL = _env("LANGFUSE_URL", "http://langfuse:3000")
+
+# ── Public URLs (browser links) ──────────────────────────────────────────────
+AIRFLOW_PUBLIC_URL = _env("AIRFLOW_PUBLIC_URL", f"http://localhost:{AIRFLOW_PORT}")
+KIBANA_PUBLIC_URL = _env("KIBANA_PUBLIC_URL", f"http://localhost:{KIBANA_PORT}")
+MLFLOW_PUBLIC_URL = _env("MLFLOW_PUBLIC_URL", f"http://localhost:{MLFLOW_PORT}")
+API_PUBLIC_URL = _env("API_PUBLIC_URL", f"http://localhost:{API_PORT}")
+UI_PUBLIC_URL = _env("UI_PUBLIC_URL", f"http://localhost:{UI_PORT}")
+LANGFUSE_PUBLIC_URL = _env("LANGFUSE_PUBLIC_URL", f"http://localhost:{LANGFUSE_PORT}")
+
+# ── Airflow REST API (basic auth) ────────────────────────────────────────────
+AIRFLOW_USER = _env("AIRFLOW_USER", "admin")
+AIRFLOW_PASSWORD = _env("AIRFLOW_PASSWORD", "admin")
+
+# ── Postgres warehouse ───────────────────────────────────────────────────────
+PG_HOST = _env("PG_HOST", "postgres")
+PG_INTERNAL_PORT = int(_env("PG_INTERNAL_PORT", "5432"))
+WAREHOUSE_DB = _env("WAREHOUSE_DB", "warehouse")
+WAREHOUSE_USER = _env("WAREHOUSE_USER", "warehouse")
+WAREHOUSE_PASSWORD = _env("WAREHOUSE_PASSWORD", "warehouse")
+# Read-only role used by the viewer (SELECT on every warehouse schema, nothing else)
+VIEWER_PG_USER = _env("VIEWER_PG_USER", "viewer_ro")
+VIEWER_PG_PASSWORD = _env("VIEWER_PG_PASSWORD", "viewer_ro")
+
+# ── LLM (provider-agnostic adapters, TRD §6) ─────────────────────────────────
+# claude | openai | gemini | local   (local = LM Studio / Ollama, OpenAI-compatible)
+LLM_PROVIDER = _env("LLM_PROVIDER", "local")
+MODEL_FAST = _env("MODEL_FAST", "claude-haiku-5-5")    # classification, injection screen, subagents
+MODEL_MAIN = _env("MODEL_MAIN", "claude-sonnet-5-5")   # tool loop answer, briefing orchestrator
+ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY", "")
+OPENAI_API_KEY = _env("OPENAI_API_KEY", "")
+GEMINI_API_KEY = _env("GEMINI_API_KEY", "")
+LOCAL_LLM_BASE_URL = _env("LOCAL_LLM_BASE_URL", "http://host.docker.internal:1234/v1")  # LM Studio
+LOCAL_LLM_MODEL = _env("LOCAL_LLM_MODEL", "auto")      # auto = first model the server lists
+
+# Agent loop ceilings (per request)
+AGENT_MAX_STEPS = int(_env("AGENT_MAX_STEPS", "4"))
+AGENT_MAX_INPUT_TOKENS = int(_env("AGENT_MAX_INPUT_TOKENS", "20000"))
+AGENT_MAX_COST_USD = float(_env("AGENT_MAX_COST_USD", "0.05"))
+LLM_MAX_RETRIES = int(_env("LLM_MAX_RETRIES", "3"))
+
+# ── Langfuse (self-hosted tracing) ───────────────────────────────────────────
+LANGFUSE_PUBLIC_KEY = _env("LANGFUSE_PUBLIC_KEY", "pk-lf-local")
+LANGFUSE_SECRET_KEY = _env("LANGFUSE_SECRET_KEY", "sk-lf-local")
+
+# ── Lakehouse / Spark ────────────────────────────────────────────────────────
+LAKEHOUSE_DIR = _env("LAKEHOUSE_DIR", "/lakehouse")
+SPARK_DRIVER_MEMORY = _env("SPARK_DRIVER_MEMORY", "2g")
+
+# ── Misc ─────────────────────────────────────────────────────────────────────
+SEED = int(_env("SEED", "42"))
+PROMPT_VERSION = _env("PROMPT_VERSION", "v1")

@@ -1,0 +1,26 @@
+# Billing Resolution Copilot — local build.
+# Start everything:  docker compose up -d
+# Phase 1 adds: postgres, elasticsearch, kibana, mlflow, langfuse, airflow (+ Java 17 / PySpark), bootstrap, api, ui.
+# LLM: Claude API by default for eval/demo; LM Studio on the host is the `local` provider (not in Compose).
+
+name: billing-copilot
+
+services:
+  viewer:
+    build:
+      context: .
+      dockerfile: viewer/Dockerfile
+    ports:
+      - "${VIEWER_PORT:-8090}:8090"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VIEWER_PORT: 8090
+      LAKEHOUSE_DIR: /lakehouse
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./viewer/static:/srv/viewer/static:ro   # edit the UI without rebuilding
+      - ./lakehouse:/lakehouse:ro               # Delta tables written by spark_jobs/ (read with delta-rs)
+    restart: unless-stopped

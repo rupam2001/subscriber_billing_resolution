@@ -1,0 +1,11 @@
+.env
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+data/
+mlruns/
+logs/
+eval/report.md
+lakehouse/*
+!lakehouse/.gitkeep

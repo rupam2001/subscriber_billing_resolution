@@ -1,0 +1,142 @@
+# Build Tracker: Billing Resolution Copilot (TRD v2)
+
+Plan: `docs/PLAN.md` · TRD: `docs/TRD.md` · System map: http://localhost:8090
+
+Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipped
+
+## Summary
+
+| Phase | Status | Done-when check | Commit |
+| --- | --- | --- | --- |
+| V. System map viewer | ✅ | Architecture (local ↔ prod), DAGs (state + trigger), data (PG / Delta + history / ES / MLflow) at :8090 | |
+| 0. Repo hygiene | 🟨 | git initialised, mypy + pytest configured | |
+| 1. Skeleton | ⬜ | `docker compose up -d` → all healthy; all UIs load; Spark smoke writes a Delta table | |
+| 2. Lakehouse | ⬜ | dag_01 + dag_02 green with no clicks; Delta history shows versions; re-run adds 0 dups | |
+| 3. Retrieval | ⬜ | Sample query returns sensible tickets with IDs; TF-IDF champion registered | |
+| 4. Claude agent + MCP | ⬜ | Duplicate charge → `REFUND_DUPLICATE` with right txn IDs; tools work from Claude Code via MCP | |
+| 5. Evaluation | ⬜ | `eval/report.md` with metric, value, n for every row | |
+| 6. Briefing | ⬜ | DOCX + PPTX with citations; number check passes | |
+| 7. Polish | ⬜ | runbook + decisions docs let another engineer run it | |
+| 8. One-command hardening | ⬜ | `down -v && up -d` → green with no manual steps | |
+
+---
+
+## Phase V: System map viewer ✅
+- [x] V.1 `viewer/architecture.py`: single spec (components, local → prod, edges, 6 DAGs, whitelisted data sources), **updated to TRD v2**
+- [x] V.2 `viewer/server.py`: status probes (Postgres, ES, Kibana, Airflow, MLflow, Langfuse, API, UI, LLM provider, LM Studio), Airflow runs/task states, `POST` trigger (unpauses), data previews (Postgres, **Delta via delta-rs**, ES, MLflow), **Delta `DESCRIBE HISTORY`**
+- [x] V.3 UI: Architecture (4 lanes, Local / Local→Prod / Production), Pipelines (lineage + task graphs + trigger + logs), Data explorer (+ Delta versions)
+- [x] V.4 `viewer` service in Compose (:8090), `./lakehouse` mounted read-only
+- [x] V.5 Verified Delta preview, filter and history against a temp table (then removed)
+- [ ] V.6 Re-verify against the live stack after Phases 1–3 (green statuses, trigger works, real rows)
+
+## Phase 0: Repo hygiene
+- [ ] P0.1 `git init` + first commit
+- [x] P0.2 `.gitignore`, `.env.example` (update for v2 keys in P1.1b)
+- [ ] P0.3 `pyproject.toml`: mypy (strict on `app/`), pytest, ruff
+- [ ] P0.4 README stub with the one command + LLM provider note
+
+## Phase 1: Skeleton
+- [x] P1.1a `config.py`: v2 settings (providers, MODEL_FAST/MAIN, ceilings, Langfuse, lakehouse, Spark)
+- [x] P1.1b `.env.example` updated for v2 (`ANTHROPIC_API_KEY`, `LLM_PROVIDER`, `MODEL_*`, ceilings, `LANGFUSE_*`, `EVAL_ON_BOOT`)
+- [ ] P1.2 `sql/init/`: DBs `warehouse`, `airflow`, `langfuse`; schemas `gold ref audit meta`; all tables; roles `copilot_ro`, `viewer_ro`
+- [ ] P1.3 `docker/airflow.Dockerfile`: Airflow 2.10 + Java 17 + pyspark 3.5 + delta-spark 3.2 (jars warmed) + libs; REST basic auth on
+- [ ] P1.4 `docker/mlflow.Dockerfile` (SQLite, `--serve-artifacts`)
+- [ ] P1.5 Langfuse v2 service (DB `langfuse`, init keys from env, :3030)
+- [ ] P1.6 `app/` + `ui/` Dockerfiles with stub `/health` (checks configured LLM provider) and stub page
+- [ ] P1.7 `docker-compose.yml`: all services, healthchecks, `depends_on: condition`, volumes (`pgdata`, `esdata`, `mlruns`, `hf-cache`), bind mounts, `extra_hosts`, `lite` profile
+- [ ] P1.8 `scripts/bootstrap.py` v1: wait for Airflow, unpause DAGs
+- [ ] P1.9 `spark_jobs/common.py` + smoke job writing a `lakehouse/_smoke` Delta table
+- [ ] P1.10 `Makefile`: up, down, nuke, logs, ps, psql, mcp, eval, briefing, smoke
+- [ ] P1.11 ✔ Verify: all healthy; 8081 / 5601 / 5001 / 3030 / 8000/docs / 8501 / 8090 load
+
+## Phase 2: Lakehouse
+- [ ] P2.1 `data_gen/templates.py`: 8–12 complaint templates per category (tones, Hinglish), 3–5 resolution templates per code
+- [ ] P2.2 `data_gen/generate.py`: plans/offers, 1k subscribers, ~60k ledger rows, 5 anomaly injections, ~3k tickets, ground truth, stratified golden set (≥ 20 hard cases), injection + refusal cases, seed, `--daily-batch`, `--paraphrase` (LLM adapter)
+- [ ] P2.3 `spark_jobs/bronze.py`: append with `ingested_at`, `source_file`
+- [ ] P2.4 `spark_jobs/silver.py`: cast, dedup, PII mask, `row_hash`, Delta MERGE (update only when hash differs)
+- [ ] P2.5 DQ checks → `meta.dq_results`; failure turns the task red
+- [ ] P2.6 `spark_jobs/gold.py`: features, Spark SQL rules ×5, IForest (0.03), `gold.subscriber_anomalies`, `meta.lineage`
+- [ ] P2.7 `spark_jobs/publish_serving.py`: gold → Postgres mirror; ledger 90d → ES
+- [ ] P2.8 `dag_01_ingest` (→ `silver_ready`), `dag_02_anomalies` (→ `gold_published`); `doc_md`, tags, one-line summaries
+- [ ] P2.9 bootstrap v2: trigger dag_01 if lakehouse empty; Kibana data views
+- [ ] P2.10 Tests: generator determinism, PII masking, idempotency
+- [ ] P2.11 ✔ Verify: green with no clicks; Delta versions in viewer; rerun adds 0 rows; rule recall logged
+
+## Phase 3: Retrieval
+- [ ] P3.1 `curate_tickets` (gold Delta + PG mirror), `select_new_or_changed`, `embed_batch`, `upsert_es_kb`, `kb_stats` → `dag_03_build_kb` (→ `kb_ready`)
+- [ ] P3.2 ES mappings (keyword fields, BM25 text, 384-d cosine `dense_vector`)
+- [ ] P3.3 `app/retrieval.py`: BM25 + kNN (k=20), RRF (k=60), category filter ≥ 0.6, cross-encoder rerank, top 5 with ranks + ticket_id
+- [ ] P3.4 `pipelines/train_classifier.py` + `dag_04_train_classifier` (→ `champion_registered`)
+- [ ] P3.5 Tests: RRF, rerank ordering
+- [ ] P3.6 ✔ Verify: `make search q="charged twice"` → duplicate-charge tickets with IDs; champion in MLflow
+
+## Phase 4: Claude agent + MCP
+- [ ] P4.1 Read the Claude API docs (claude-api skill): model IDs, pricing table, tool use, prompt caching, structured output
+- [ ] P4.2 `app/tool_schemas.py` (written once) + `app/tools.py` (4 tools, ID regex, `copilot_ro`, row caps)
+- [ ] P4.3 `app/llm.py`: internal types; `ClaudeAdapter`, `OpenAIAdapter`, `GeminiAdapter`, `LocalAdapter`; retries/backoff; cost meter; caching flag
+- [ ] P4.4 `app/pii.py` + injection screen (Haiku) + `<customer_complaint>` tags
+- [ ] P4.5 `app/classifier.py`: Haiku structured output; TF-IDF fallback from MLflow
+- [ ] P4.6 `app/agent.py`: loop with parallel tool calls, `is_error`, max 4 steps, token + cost ceilings, safe fallback
+- [ ] P4.7 `app/schemas.py`: `Suggestion` with `citations[{claim, ticket_id | txn_id}]`
+- [ ] P4.8 `app/guardrails.py`: citation checks, out-of-scope refusal, no evidence → `EXPLAIN_BILL`
+- [ ] P4.9 `app/audit.py` (`audit.requests`, `audit.tool_calls`) + Langfuse tracing
+- [ ] P4.10 `app/main.py`: `/suggest`, `/feedback`, `/health`
+- [ ] P4.11 `app/mcp_server.py` (FastMCP) + `make mcp` (Claude Code connect)
+- [ ] P4.12 `ui/app.py`: panels, examples, Accept/Edit/Reject, roles `cx_agent` / `supervisor` (audit view)
+- [ ] P4.13 Tests: loop termination with a fake adapter, adapter conversions, guardrails; `make smoke`
+- [ ] P4.14 ✔ Verify: duplicate charge demo, injection flagged, general query → "no billing error found", MCP from Claude Code, Langfuse trace
+
+## Phase 5: Evaluation
+- [ ] P5.1 `eval/golden_set.jsonl` (n=200), `eval/injection_cases.jsonl` (n=20), refusal cases (n=15), `eval/human_labels.csv` (n=30, hand-labelled)
+- [ ] P5.2 `pipelines/evaluate.py`: classifier (TF-IDF vs Haiku), retrieval 4-way ablation, tool use, resolution accuracy, citation accuracy, safety, ops
+- [ ] P5.3 DeepEval faithfulness + relevancy (judge = Claude); judge calibration vs 30 labels
+- [ ] P5.4 `dag_05_evaluate` (manual; `EVAL_ON_BOOT`, `EVAL_SAMPLE`)
+- [ ] P5.5 MLflow `copilot-eval` params: `classifier_version`, `prompt_version`, `llm_model`, `retrieval_mode`
+- [ ] P5.6 `eval/report.md` (metric, value, n + 10 worst failures), `eval/history.md`
+- [ ] P5.7 `eval/baseline.json` + `tests/test_eval_gate.py`
+- [ ] P5.8 Haiku vs Sonnet rerun recorded
+- [ ] P5.9 ✔ Verify: report complete with n on every row
+
+## Phase 6: Briefing
+- [ ] P6.1 `briefing/templates/briefing_template.docx`, `deck_template.pptx`
+- [ ] P6.2 `build_inputs` (KPIs computed in code from gold)
+- [ ] P6.3 Orchestrator (Sonnet) + per-category subagents (Haiku); single-agent variant for comparison
+- [ ] P6.4 Render DOCX + PPTX (KPI chart slide, citations appendix)
+- [ ] P6.5 `number_check` + `audit.briefings` draft → approved
+- [ ] P6.6 `dag_06_weekly_briefing` + `make briefing`
+- [ ] P6.7 ✔ Verify: both files written, citations present, number check passes
+
+## Phase 7: Polish
+- [ ] P7.1 TF-IDF vs Haiku comparison write-up (F1 + cost)
+- [ ] P7.2 Langfuse dashboard (cost, latency, cache hit rate); Kibana feedback acceptance panel
+- [ ] P7.3 `docs/runbook.md` with 3 real failure entries; `docs/decisions.md` (incl. catalog-style grants)
+- [ ] P7.4 Failure alert: failure rate > 5% over the last 50 requests → logged warning; bad-key outage simulation
+
+## Phase 8: One-command hardening
+- [ ] P8.1 Clean slate `docker compose down -v && docker compose up -d` → green
+- [ ] P8.2 `lite` profile tested
+- [ ] P8.3 README: URLs, ports, keys, RAM, LM Studio vs Claude, troubleshooting
+- [ ] P8.4 Optional: run `spark_jobs/` on Databricks Free Edition (Unity Catalog schema)
+
+---
+
+## Decisions log
+
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-12-12 | Built the system map viewer first (`viewer/`, :8090) | One place for architecture, DAG triggers and data |
+| 2026-12-12 | Host ports: Airflow 8081, MLflow 5001, Langfuse 3030 | 8080 (another Airflow), 5000 (AirPlay), 3000/3001 taken on this machine |
+| 2026-12-12 | Moved to TRD v2: Claude adapters, PySpark + Delta lakehouse, Postgres as serving mirror, MCP core, Langfuse, briefing, governance | Updated TRD |
+| 2026-12-12 | dag_04 = TF-IDF only; dag_02 ends in `publish_serving`; dag_05 adds `eval_safety` + `eval_judge`; new `dag_06_weekly_briefing` | Resolves TRD v2 internal inconsistencies (see PLAN §1) |
+| 2026-12-12 | Spark runs inside the Airflow image (local mode) | Fewest containers; tasks double as plain scripts |
+| 2026-12-12 | Dev default `LLM_PROVIDER=local` (LM Studio); Claude for final eval/demo | User's LM Studio for free dev; TRD swap rule |
+| 2026-12-12 | Eval and briefing DAGs not triggered on boot | Avoid unplanned API spend |
+
+## Open questions
+- [ ] Anthropic API key (or Bedrock)? Dev on LM Studio, final on Claude: OK?
+- [ ] Langfuse v2 (one container) instead of v3?
+- [ ] DeepEval or RAGAS?
+- [ ] Raise Docker Desktop memory from 8 GB to 10–12 GB, or default to the `lite` profile?
+
+## Issues / notes
+_(log blockers and surprises here as we go)_

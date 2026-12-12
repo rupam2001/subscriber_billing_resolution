@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing Copilot · System Map</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">◆</div>
+    <div>
+      <div class="title">Billing Resolution Copilot</div>
+      <div class="subtitle">System map · local build ↔ production design</div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="map">Architecture</button>
+    <button class="tab" data-tab="pipelines">Pipelines</button>
+    <button class="tab" data-tab="data">Data</button>
+  </nav>
+  <div class="services" id="services"></div>
+</header>
+
+<div class="offline-banner hidden" id="offlineBanner">
+  <strong>Stack not running.</strong> Start it with <code>docker compose up -d</code>.
+  The map works offline. Live states, triggers and data previews appear once the services are up.
+</div>
+
+<main>
+  <!-- ── Architecture ─────────────────────────────────────────── -->
+  <section class="view active" id="view-map">
+    <div class="toolbar">
+      <div class="seg" id="modeSeg">
+        <button data-mode="local">Local</button>
+        <button data-mode="both" class="on">Local → Prod</button>
+        <button data-mode="prod">Production</button>
+      </div>
+      <label class="check"><input type="checkbox" id="labelsToggle"> Edge labels</label>
+      <div class="legend">
+        <span><i class="k k-source"></i>Source</span>
+        <span><i class="k k-compute"></i>Pipeline</span>
+        <span><i class="k k-model"></i>ML / AI</span>
+        <span><i class="k k-store"></i>Store</span>
+        <span><i class="k k-serving"></i>Serving</span>
+        <span><i class="k k-ui"></i>UI</span>
+        <span><i class="k k-external"></i>External</span>
+        <span class="sep"></span>
+        <span><i class="e e-data"></i>data</span>
+        <span><i class="e e-call"></i>call</span>
+        <span><i class="e e-read"></i>read</span>
+        <span><i class="e e-model"></i>model</span>
+      </div>
+    </div>
+    <div class="map-scroll">
+      <div class="map" id="map">
+        <svg class="edges" id="mapEdges"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Pipelines ────────────────────────────────────────────── -->
+  <section class="view" id="view-pipelines">
+    <div class="section-head">
+      <h2>Dataset lineage</h2>
+      <p>Finishing one DAG publishes a Dataset that triggers the next. Trigger <code>dag_01_ingest</code> and the whole chain runs.</p>
+    </div>
+    <div class="lineage-wrap"><div class="lineage" id="lineage"><svg class="edges" id="lineageEdges"></svg></div></div>
+    <div id="dagCards"></div>
+  </section>
+
+  <!-- ── Data ─────────────────────────────────────────────────── -->
+  <section class="view" id="view-data">
+    <div class="data-layout">
+      <aside class="data-list" id="dataList"></aside>
+      <div class="data-main" id="dataMain"></div>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="drawer-close" id="drawerClose" aria-label="Close">×</button>
+  <div id="drawerBody"></div>
+</aside>
+
+<div class="toasts" id="toasts"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
