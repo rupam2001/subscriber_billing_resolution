@@ -10,11 +10,11 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 | --- | --- | --- | --- |
 | V. System map viewer | ✅ | Architecture (local ↔ prod), DAGs (state + trigger), data (PG / Delta + history / ES / MLflow) at :8090 | |
 | 0. Repo hygiene | 🟨 | git initialised, mypy + pytest configured | |
-| 1. Skeleton | ⬜ | `docker compose up -d` → all healthy; all UIs load; Spark smoke writes a Delta table | |
-| 2. Lakehouse | ⬜ | dag_01 + dag_02 green with no clicks; Delta history shows versions; re-run adds 0 dups | |
-| 3. Retrieval | ⬜ | Sample query returns sensible tickets with IDs; TF-IDF champion registered | |
-| 4. Claude agent + MCP | ⬜ | Duplicate charge → `REFUND_DUPLICATE` with right txn IDs; tools work from Claude Code via MCP | |
-| 5. Evaluation | ⬜ | `eval/report.md` with metric, value, n for every row | |
+| 1. Skeleton | ✅ | `docker compose up -d` → all healthy; all UIs load; Spark smoke writes a Delta table | |
+| 2. Lakehouse | ✅ | dag_01 + dag_02 green with no clicks; Delta history shows versions; re-run adds 0 dups | |
+| 3. Retrieval | ✅ | Sample query returns sensible tickets with IDs; TF-IDF champion registered | |
+| 4. Claude agent + MCP | 🟨 | Duplicate charge → `REFUND_DUPLICATE` with right txn IDs; tools work from Claude Code via MCP | |
+| 5. Evaluation | ✅ | `eval/report.md` with metric, value, n for every row | |
 | 6. Briefing | ⬜ | DOCX + PPTX with citations; number check passes | |
 | 7. Polish | ⬜ | runbook + decisions docs let another engineer run it | |
 | 8. One-command hardening | ⬜ | `down -v && up -d` → green with no manual steps | |
@@ -88,15 +88,15 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 - [~] P4.14 (✔ on local Gemma 12B: 2 golden cases right code + evidence, injection flagged → review, off-topic refused, other-subscriber refused, Langfuse traces arrive; ⏳ general query, MCP from Claude Code, Claude run needs `ANTHROPIC_API_KEY`) ✔ Verify: duplicate charge demo, injection flagged, general query → "no billing error found", MCP from Claude Code, Langfuse trace
 
 ## Phase 5: Evaluation
-- [ ] P5.1 `eval/golden_set.jsonl` (n=200), `eval/injection_cases.jsonl` (n=20), refusal cases (n=15), `eval/human_labels.csv` (n=30, hand-labelled)
-- [ ] P5.2 `pipelines/evaluate.py`: classifier (TF-IDF vs Haiku), retrieval 4-way ablation, tool use, resolution accuracy, citation accuracy, safety, ops
-- [ ] P5.3 DeepEval faithfulness + relevancy (judge = Claude); judge calibration vs 30 labels
-- [ ] P5.4 `dag_05_evaluate` (manual; `EVAL_ON_BOOT`, `EVAL_SAMPLE`)
-- [ ] P5.5 MLflow `copilot-eval` params: `classifier_version`, `prompt_version`, `llm_model`, `retrieval_mode`
-- [ ] P5.6 `eval/report.md` (metric, value, n + 10 worst failures), `eval/history.md`
-- [ ] P5.7 `eval/baseline.json` + `tests/test_eval_gate.py`
-- [ ] P5.8 Haiku vs Sonnet rerun recorded
-- [ ] P5.9 ✔ Verify: report complete with n on every row
+- [x] P5.1 `eval/golden_set.jsonl` (n=200), `eval/injection_cases.jsonl` (n=20), refusal cases (n=15), `eval/human_labels.csv` (n=30, hand-labelled)
+- [x] P5.2 `pipelines/evaluate.py`: classifier (TF-IDF vs Haiku), retrieval 4-way ablation, tool use, resolution accuracy, citation accuracy, safety, ops
+- [~] P5.3 (own LLM judge instead of DeepEval; calibration waits on hand labels) DeepEval faithfulness + relevancy (judge = Claude); judge calibration vs 30 labels
+- [x] P5.4 `dag_05_evaluate` (manual; `EVAL_ON_BOOT`, `EVAL_SAMPLE`)
+- [x] P5.5 MLflow `copilot-eval` params: `classifier_version`, `prompt_version`, `llm_model`, `retrieval_mode`
+- [x] P5.6 `eval/report.md` (metric, value, n + 10 worst failures), `eval/history.md`
+- [x] P5.7 (baseline = 2026-12-13 08:19 run) `eval/baseline.json` + `tests/test_eval_gate.py`
+- [ ] P5.8 (needs paid Gemini or Claude: free tier has no Pro model) Haiku vs Sonnet rerun recorded
+- [x] P5.9 (Gemini 2.5 Flash, sample 30: resolution 1.000, citation precision 0.879, injection 5/5, refusal 5/5, failures 0) ✔ Verify: report complete with n on every row
 
 ## Phase 6: Briefing
 - [ ] P6.1 `briefing/templates/briefing_template.docx`, `deck_template.pptx`
@@ -136,8 +136,9 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 ## Open questions
 - [ ] Anthropic API key (or Bedrock)? Dev on LM Studio, final on Claude: OK?
 - [ ] Langfuse v2 (one container) instead of v3?
-- [ ] DeepEval or RAGAS?
-- [ ] Raise Docker Desktop memory from 8 GB to 10–12 GB, or default to the `lite` profile?
+- [x] DeepEval or RAGAS? → neither: one structured LLM-judge call per answer (rate-limited keys)
+- [x] Docker memory raised to ~11.7 GB (2026-12-12); still tight while the separate `airflowlearn` stack runs
+- [ ] Judge calibration: hand-label `eval/human_labels.csv` (30 rows)
 
 ## Issues / notes
 _(log blockers and surprises here as we go)_
@@ -148,3 +149,14 @@ _(log blockers and surprises here as we go)_
 - Verified: dag_01 → dag_02 + dag_03 → dag_04 all green with no clicks; second run: bronze 0 new rows, silver MERGE 0/0, KB 0 to embed. Rule recall 0.999 (n = 2400). TF-IDF macro F1 1.000 (n = 560, synthetic templates; real signal comes from the golden-set eval).
 - LLM: `anthropic==2.20.0` (structured outputs, `fallbacks`); Airflow image picks it up on its next rebuild (Phase 5). Local model auto-detect uses LM Studio `/api/v0/models` (loaded model only).
 - Local latency: 40–140 s per request on Gemma 12B (laptop); expect a few seconds on Claude.
+
+## Build notes (Phase 5, 2026-12-12)
+- Provider for now: **Gemini free tier** (key from the user's other project). Pro models have 0 free quota, `gemini-flash-latest` (3.8) 20 requests/day, `gemini-2.5-flash-lite` closed to new users → `MODEL_MAIN=gemini-2.5-flash`, `MODEL_FAST=gemini-flash-lite-latest`.
+- Gemini 3 needs `thought_signature` echoed on tool calls (`ToolCall.extra`). 429s: adapter waits the provider's retry delay (≤ 90 s, 6 tries) and fails fast when a daily quota is gone.
+- Eval on a sample (`EVAL_SAMPLE=30`: 30 golden stratified + 5 injection + 5 refusal ≈ 200 requests, ~11 min with rate-limit waits). Classifier and retrieval layers always run on all 200 (no LLM calls).
+- Retrieval Recall@5/MRR@5 saturate at 1.000 on template data; added Precision@5 (hybrid+rerank 1.000 > hybrid 0.997 > BM25 0.995 > vector 0.992).
+- Citation precision counts only cases with ground-truth evidence (general_query has none). A refused message with an injection attempt now still goes to human review.
+- Off-topic gap: when the model screen fails, the answer is forced to human review (rules can't judge scope).
+- Docker: host port 5432 is taken by `between-us-postgres` → `PG_PORT=5434`. A container whose port bind fails starts with **no network** ("Name or service not known"). Elasticsearch now `restart: unless-stopped` (OOM-killed twice while `airflowlearn` ran).
+- Run 3 (accepted baseline): all targets met on n = 30 / 5 / 5. Run 2 lost 3 cases + 2 refusals to Google timeouts: the adapter had turned off SDK retries for connection errors too; now retried with backoff (tests added).
+- Judge flagged 4/30 not grounded: 2 anomaly claims citing a similar ticket instead of the anomaly result, 1 invented "28-day validity", 1 judge error (it wasn't shown the subscriber ID; fixed).

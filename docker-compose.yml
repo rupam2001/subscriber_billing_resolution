@@ -33,6 +33,7 @@ services:
       discovery.type: single-node
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    restart: unless-stopped   # come back by itself if the shared Docker VM OOM-kills it
     ports: ["${ES_PORT:-9200}:9200"]
     volumes: [esdata:/usr/share/elasticsearch/data]
     healthcheck:

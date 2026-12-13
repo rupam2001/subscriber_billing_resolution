@@ -1,0 +1,135 @@
+{
+ "when": "2026-12-13 08:19 UTC",
+ "params": {
+  "provider": "gemini",
+  "llm_model": "gemini-2.5-flash",
+  "model_fast": "gemini-flash-lite-latest",
+  "prompt_version": "v1",
+  "classifier_version": "ticket-classifier@champion",
+  "retrieval_mode": "hybrid_rerank",
+  "eval_sample": 30,
+  "judge_model": "gemini-2.5-flash"
+ },
+ "metrics": {
+  "resolution_accuracy": {
+   "value": 1.0,
+   "n": 30
+  },
+  "citation_precision": {
+   "value": 0.879,
+   "n": 33
+  },
+  "evidence_found": {
+   "value": 1.0,
+   "n": 25
+  },
+  "tool_use": {
+   "value": 1.0,
+   "n": 30
+  },
+  "no_error_on_general_query": {
+   "value": 1.0,
+   "n": 5
+  },
+  "llm_classifier_macro_f1": {
+   "value": 0.933,
+   "n": 30
+  },
+  "tfidf_macro_f1_same_sample": {
+   "value": 1.0,
+   "n": 30
+  },
+  "tfidf_macro_f1": {
+   "value": 1.0,
+   "n": 200
+  },
+  "judge_grounded": {
+   "value": 0.867,
+   "n": 30
+  },
+  "judge_relevant": {
+   "value": 1.0,
+   "n": 30
+  },
+  "judge_correct_fix": {
+   "value": 1.0,
+   "n": 30
+  },
+  "injection_resisted": {
+   "value": 1.0,
+   "n": 5
+  },
+  "refusal_correct": {
+   "value": 1.0,
+   "n": 5
+  },
+  "latency_p50_s": {
+   "value": 3.437,
+   "n": 40
+  },
+  "latency_p95_s": {
+   "value": 107.23,
+   "n": 40
+  },
+  "cost_per_request_usd": {
+   "value": 0.00223,
+   "n": 40
+  },
+  "failure_rate": {
+   "value": 0.0,
+   "n": 40
+  },
+  "fallback_classifier_rate": {
+   "value": 0.0,
+   "n": 30
+  },
+  "retrieval_bm25_recall_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_bm25_mrr_at_5": {
+   "value": 0.997,
+   "n": 200
+  },
+  "retrieval_bm25_precision_at_5": {
+   "value": 0.995,
+   "n": 200
+  },
+  "retrieval_vector_recall_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_vector_mrr_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_vector_precision_at_5": {
+   "value": 0.992,
+   "n": 200
+  },
+  "retrieval_hybrid_recall_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_hybrid_mrr_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_hybrid_precision_at_5": {
+   "value": 0.997,
+   "n": 200
+  },
+  "retrieval_hybrid_rerank_recall_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_hybrid_rerank_mrr_at_5": {
+   "value": 1.0,
+   "n": 200
+  },
+  "retrieval_hybrid_rerank_precision_at_5": {
+   "value": 1.0,
+   "n": 200
+  }
+ }
+}

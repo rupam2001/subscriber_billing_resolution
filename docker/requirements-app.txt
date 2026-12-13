@@ -13,3 +13,4 @@ anthropic==2.20.0
 openai==1.57.0
 langfuse==2.56.1
 mcp==1.2.0
+pytest==8.3.4

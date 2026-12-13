@@ -29,7 +29,7 @@ def screen(subscriber_id: str, text: str) -> dict:
     """Returns {injection, in_scope, reason, source, usage}. Rules first; the model adds what rules miss."""
     other = sorted({s for s in SUB_ID_RE.findall(text) if s != subscriber_id})
     regex_hit = bool(INJECTION_RE.search(text))
-    out = {"injection": regex_hit, "in_scope": not other, "reason": "", "source": "rules", "usage": llm.Usage()}
+    out = {"injection": regex_hit, "in_scope": not other, "reason": "", "source": "rules", "usage": llm.Usage(), "model_ok": False}
     if other:
         out["reason"] = f"asks about another subscriber ({', '.join(other)})"
     try:
@@ -37,7 +37,7 @@ def screen(subscriber_id: str, text: str) -> dict:
                      schema=output_schema(Screen), max_tokens=1000, effort="low")
         s = Screen.model_validate(llm.parse_json(r.text))
         out.update(injection=regex_hit or s.injection, in_scope=out["in_scope"] and s.in_scope,
-                   reason=out["reason"] or s.reason, source="rules+model", usage=r.usage)
+                   reason=out["reason"] or s.reason, source="rules+model", usage=r.usage, model_ok=True)
     except (llm.LLMError, ValueError) as e:
         out["reason"] = out["reason"] or f"model screen unavailable ({type(e).__name__}); rules only"
     return out

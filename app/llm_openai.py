@@ -5,6 +5,9 @@ is_error flag, so error results are prefixed with "ERROR:"; structured output us
 (only on calls without tools, because local servers handle the two together poorly; the agent then parses JSON).
 """
 import json
+import logging
+import re
+import time
 from functools import cached_property
 
 import httpx
@@ -12,6 +15,28 @@ import openai
 
 import config
 from app.llm import LLMError, LLMResponse, ToolCall, Usage, price
+
+log = logging.getLogger("llm")
+
+
+def retry_delay(e: openai.APIStatusError) -> float | None:
+    """Seconds the provider asks us to wait: Retry-After header, Gemini's retryDelay, or "retry in 1h2m3s"."""
+    h = e.response.headers.get("retry-after") if e.response is not None else None
+    if h:
+        try:
+            return float(h)
+        except ValueError:
+            pass
+    text = str(e.body or e.message)
+    m = re.search(r"retryDelay'?\"?:\s*'?\"?(\d+(?:\.\d+)?)s", text)
+    if m:
+        return float(m.group(1))
+    m = re.search(r"retry in ((?:\d+h)?(?:\d+m)?(?:[\d.]+s)?)", text)
+    if m and m.group(1):
+        parts = {unit: val for val, unit in re.findall(r"([\d.]+)([hms])", m.group(1))}
+        return float(parts.get("h", 0)) * 3600 + float(parts.get("m", 0)) * 60 + float(parts.get("s", 0))
+    return None
+
 
 BASE_URLS = {
     "openai": None,
@@ -28,6 +53,8 @@ class OpenAICompatAdapter:
         key = {"openai": config.OPENAI_API_KEY, "gemini": config.GEMINI_API_KEY}.get(provider) or "not-needed"
         self.client = openai.OpenAI(api_key=key, base_url=BASE_URLS[provider],
                                     max_retries=config.LLM_MAX_RETRIES, timeout=config.LLM_TIMEOUT_S)
+        # 429s are handled in chat() with the provider's own retry delay; the SDK's short backoff wastes quota
+        self.client = self.client.with_options(max_retries=0) if provider != "local" else self.client
 
     @cached_property
     def local_model(self) -> str:
@@ -83,12 +110,28 @@ class OpenAICompatAdapter:
         elif schema:
             kwargs["response_format"] = {"type": "json_schema",
                                          "json_schema": {"name": "output", "schema": schema, "strict": True}}
-        try:
-            resp = self.client.chat.completions.create(**kwargs)
-        except openai.APIConnectionError as e:
-            raise LLMError(f"{self.provider} LLM unreachable: {e}") from e
-        except openai.APIStatusError as e:
-            raise LLMError(f"{self.provider} LLM error {e.status_code}: {str(e.message)[:240]}") from e   # Google 429 bodies are several KB
+        net_fails = 0
+        for attempt in range(config.LLM_RATE_LIMIT_RETRIES + 1):
+            try:
+                resp = self.client.chat.completions.create(**kwargs)
+                break
+            except openai.APIConnectionError as e:   # includes timeouts; the SDK's own retries are off (see __init__)
+                net_fails += 1
+                if net_fails > config.LLM_MAX_RETRIES:
+                    raise LLMError(f"{self.provider} LLM unreachable: {e}") from e
+                log.warning("%s on %s; retry %d/%d", type(e).__name__, model, net_fails, config.LLM_MAX_RETRIES)
+                time.sleep(2 ** net_fails)
+            except openai.RateLimitError as e:
+                wait = retry_delay(e)
+                if wait is not None and wait > config.LLM_RATE_LIMIT_MAX_WAIT_S:
+                    raise LLMError(f"{self.provider} quota used up for {model}: provider says retry in {wait / 3600:.1f} h") from e
+                if attempt == config.LLM_RATE_LIMIT_RETRIES:
+                    raise LLMError(f"{self.provider} still rate-limited after {attempt} waits") from e
+                wait = (wait if wait is not None else 15 * (attempt + 1)) + 1
+                log.warning("rate limited on %s; waiting %.0fs (retry %d/%d)", model, wait, attempt + 1, config.LLM_RATE_LIMIT_RETRIES)
+                time.sleep(wait)
+            except openai.APIStatusError as e:
+                raise LLMError(f"{self.provider} LLM error {e.status_code}: {str(e.message)[:240]}") from e   # Google 429 bodies are several KB
         msg = resp.choices[0].message
         calls = []
         for c in msg.tool_calls or []:

@@ -1,5 +1,5 @@
 # Convenience only: `docker compose up -d` is all you need.
-.PHONY: up down nuke ps logs psql smoke pipeline eval briefing mcp test
+.PHONY: up down nuke ps logs psql smoke pipeline eval calibrate baseline briefing mcp test
 
 up:        ; docker compose up -d
 down:      ; docker compose down
@@ -9,3 +9,7 @@ logs:      ; docker compose logs -f --tail=100
 psql:      ; docker compose exec postgres psql -U warehouse -d warehouse
 smoke:     ; docker compose exec airflow python -m spark_jobs.smoke
 test:      ; docker compose exec api python -m pytest -q tests
+# EVAL_SAMPLE=30 make eval → 30 golden cases end-to-end (stratified) + 5 injection + 5 refusal; 0 = everything
+eval:      ; docker compose exec -e EVAL_SAMPLE=$${EVAL_SAMPLE:-30} airflow python -m pipelines.evaluate all
+calibrate: ; docker compose exec airflow python -m pipelines.evaluate calibrate
+baseline:  ; docker compose exec airflow python -m pipelines.evaluate baseline

@@ -29,7 +29,11 @@ def warm_up() -> None:
     reranker().predict([("warm up", "warm up")])
 
 
-def search(query: str, category: str | None = None, k: int = config.TOP_K) -> list[dict]:
+MODES = ("bm25", "vector", "hybrid", "hybrid_rerank")
+
+
+def search(query: str, category: str | None = None, k: int = config.TOP_K, mode: str = "hybrid_rerank") -> list[dict]:
+    """`mode` exists for the eval's ablation; the API always uses hybrid_rerank."""
     flt = [{"term": {"category": category}}] if category else []
     n = config.RETRIEVE_K
     bm25 = es().search(index=KB_INDEX, size=n, source=FIELDS,
@@ -44,7 +48,12 @@ def search(query: str, category: str | None = None, k: int = config.TOP_K) -> li
             d = docs.setdefault(h["_id"], {**h["_source"], "bm25_rank": None, "vector_rank": None, "rrf_score": 0.0})
             d[name] = rank
             d["rrf_score"] += 1.0 / (config.RRF_K + rank)
+    if mode in ("bm25", "vector"):
+        key = f"{mode}_rank"
+        return sorted((d for d in docs.values() if d[key]), key=lambda d: d[key])[:k]
     fused = sorted(docs.values(), key=lambda d: d["rrf_score"], reverse=True)[: n]
+    if mode == "hybrid":
+        return fused[:k]
     if not fused:
         return []
     scores = reranker().predict([(query, f"{d['complaint_text']} {d['resolution_text']}") for d in fused])

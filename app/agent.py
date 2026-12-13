@@ -126,6 +126,8 @@ def suggest(subscriber_id: str, complaint_text: str, as_of: str | None = None) -
     model = ""
     if not screen["in_scope"]:
         suggestion, outcome = refusal(), "refused"
+        if screen["injection"]:   # refused, but someone tried to steer the model: a person should see it
+            suggestion = suggestion.model_copy(update={"needs_human_review": True})
     else:
         category = cls["category"] if cls["confidence"] >= config.CATEGORY_FILTER_MIN_CONF else None
         tickets = retrieval.search(complaint, category)
@@ -146,6 +148,9 @@ def suggest(subscriber_id: str, complaint_text: str, as_of: str | None = None) -
         else:
             suggestion, problems = guardrails.check_citations(suggestion, subscriber_id, {x["ticket_id"] for x in tickets} | seen)
             flags["guardrail"] += problems
+            if not screen.pop("model_ok", True):   # rules-only screen: off-topic text could slip through
+                flags["guardrail"].append("model screen unavailable: rules-only scope check")
+                problems = problems + ["screen"]
             if problems or screen["injection"]:
                 suggestion = suggestion.model_copy(update={"needs_human_review": True})
         lap("guardrails", t)

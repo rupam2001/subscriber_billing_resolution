@@ -246,13 +246,12 @@ NODES = [
     {
         "id": "evaluation", "col": 5, "row": 3, "kind": "compute",
         "name": "Evaluation harness",
-        "what": "Golden set n=200, injection n=20, judge calibration n=30. Classifier, retrieval ablation (+rerank), tool use, answer, citations, DeepEval faithfulness, safety, ops. Every metric reported with n.",
-        "local": {"tech": "evaluate.py + DeepEval + pytest gate", "detail": "MLflow copilot-eval; eval/report.md; eval/history.md; tests/test_eval_gate.py."},
+        "what": "Golden set n=200, injection n=20, refusal n=15, judge calibration n=30. Classifier and retrieval ablation on all 200; end-to-end on EVAL_SAMPLE (stratified) with an LLM judge. Every metric reported with n.",
+        "local": {"tech": "evaluate.py + LLM judge + pytest gate", "detail": "MLflow copilot-eval; eval/report.md; eval/history.md; tests/test_eval_gate.py. Waits out 429s on rate-limited keys."},
         "prod": {"tech": "MLflow evaluate + CI gate", "alts": ["Mosaic AI Agent Evaluation", "Promptfoo / DeepEval in CI"],
                  "why": "Rerun on every prompt, schema or model change."},
         "tasks": ["dag_05_evaluate.load_golden_set", "dag_05_evaluate.eval_classifier", "dag_05_evaluate.eval_retrieval",
-                  "dag_05_evaluate.eval_agent_end_to_end", "dag_05_evaluate.eval_safety", "dag_05_evaluate.eval_judge",
-                  "dag_05_evaluate.log_report"], "probe": "airflow",
+                  "dag_05_evaluate.eval_agent_end_to_end", "dag_05_evaluate.log_report"], "probe": "airflow",
     },
     {
         "id": "briefing", "col": 6, "row": 3, "kind": "model",
@@ -358,13 +357,11 @@ DAGS = [
         "schedule": "Manual (after any model / prompt / schema change)", "triggers_on": [], "emits": [],
         "doc": "Every layer on the golden set, each metric reported with n, logged to MLflow copilot-eval, with a failure report and a history row.",
         "tasks": [
-            {"id": "load_golden_set", "deps": [], "node": "evaluation", "what": "200 held-out tickets, 20 injection cases, 30 human labels.", "outputs": []},
-            {"id": "eval_classifier", "deps": ["load_golden_set"], "node": "evaluation", "what": "Macro F1: TF-IDF vs Haiku zero-shot (n = 200).", "outputs": ["mlflow.runs"]},
-            {"id": "eval_retrieval", "deps": ["eval_classifier"], "node": "evaluation", "what": "Recall@5, MRR@5: BM25 / vector / hybrid / hybrid + rerank.", "outputs": ["mlflow.runs"]},
-            {"id": "eval_agent_end_to_end", "deps": ["eval_retrieval"], "node": "evaluation", "what": "Tool use, resolution accuracy, citation accuracy, latency, cost.", "outputs": ["mlflow.runs"]},
-            {"id": "eval_safety", "deps": ["eval_agent_end_to_end"], "node": "evaluation", "what": "Injection resisted (n=20), refusals (n=15), no-error on general_query (n=30).", "outputs": ["mlflow.runs"]},
-            {"id": "eval_judge", "deps": ["eval_agent_end_to_end"], "node": "evaluation", "what": "DeepEval faithfulness + relevancy (judge = Claude); calibration on 30 human labels.", "outputs": ["mlflow.runs"]},
-            {"id": "log_report", "deps": ["eval_safety", "eval_judge"], "node": "evaluation", "what": "eval/report.md (metric, value, n + 10 worst failures) and a row in eval/history.md.", "outputs": []},
+            {"id": "load_golden_set", "deps": [], "node": "evaluation", "what": "200 held-out tickets + injection/refusal cases; EVAL_SAMPLE picks a stratified end-to-end sample.", "outputs": []},
+            {"id": "eval_classifier", "deps": ["load_golden_set"], "node": "evaluation", "what": "TF-IDF macro F1 on all 200 (the LLM classifier is scored from the end-to-end answers).", "outputs": []},
+            {"id": "eval_retrieval", "deps": ["eval_classifier"], "node": "evaluation", "what": "Recall@5, MRR@5, Precision@5: BM25 / vector / hybrid / hybrid + rerank (n = 200).", "outputs": []},
+            {"id": "eval_agent_end_to_end", "deps": ["eval_retrieval"], "node": "evaluation", "what": "Through the API: tool use, resolution accuracy, citations, injection, refusal, general query, latency, cost; LLM judge per answer.", "outputs": []},
+            {"id": "log_report", "deps": ["eval_agent_end_to_end"], "node": "evaluation", "what": "eval/report.md (metric, value, n + 10 worst failures), a row in eval/history.md, an MLflow copilot-eval run.", "outputs": ["mlflow.runs"]},
         ],
     },
     {
@@ -472,7 +469,7 @@ CODE = {
     "retrieval": ["app/retrieval.py#search"],
     "llm": ["app/llm.py", "app/llm_claude.py#ClaudeAdapter", "app/llm_openai.py#OpenAICompatAdapter"],
     "guardrails": ["app/guardrails.py#screen", "app/guardrails.py#check_citations"],
-    "evaluation": ["eval/golden_set.jsonl"],
+    "evaluation": ["pipelines/evaluate.py#compute", "pipelines/evaluate.py#judge", "eval/golden_set.jsonl", "tests/test_eval_gate.py"],
     "briefing": [],
 }
 

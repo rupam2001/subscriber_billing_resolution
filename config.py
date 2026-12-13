@@ -77,6 +77,10 @@ AGENT_MAX_INPUT_TOKENS = int(_env("AGENT_MAX_INPUT_TOKENS", "20000"))
 AGENT_MAX_COST_USD = float(_env("AGENT_MAX_COST_USD", "0.05"))
 LLM_MAX_RETRIES = int(_env("LLM_MAX_RETRIES", "3"))
 LLM_TIMEOUT_S = float(_env("LLM_TIMEOUT_S", "120"))
+# On HTTP 429 wait for the provider's retry delay (free tiers allow ~10 requests/min) and try again;
+# a delay longer than the max wait means a daily quota is used up, so fail at once instead of hanging.
+LLM_RATE_LIMIT_RETRIES = int(_env("LLM_RATE_LIMIT_RETRIES", "6"))
+LLM_RATE_LIMIT_MAX_WAIT_S = float(_env("LLM_RATE_LIMIT_MAX_WAIT_S", "90"))
 # Claude only: on a safety decline, re-run the request on a fallback model inside the same call
 CLAUDE_FALLBACKS = _env("CLAUDE_FALLBACKS", "true").lower() == "true"
 
@@ -91,6 +95,12 @@ PRICES = {
 }
 
 # ── Langfuse (self-hosted tracing) ───────────────────────────────────────────
+# ── Evaluation ───────────────────────────────────────────────────────────────
+# 0 = full sets. Otherwise the end-to-end eval runs on a stratified sample of this many golden cases
+# (plus a proportional share of injection/refusal cases); classifier and retrieval layers always use all 200.
+EVAL_SAMPLE = int(_env("EVAL_SAMPLE", "0"))
+EVAL_API_URL = _env("EVAL_API_URL", "http://api:8000")
+
 LANGFUSE_PUBLIC_KEY = _env("LANGFUSE_PUBLIC_KEY", "pk-lf-local")
 LANGFUSE_SECRET_KEY = _env("LANGFUSE_SECRET_KEY", "sk-lf-local")
 
