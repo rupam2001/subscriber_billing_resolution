@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CX Agent Console · Billing Resolution Copilot</title>
+  <link rel="stylesheet" href="console.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">₹</div>
+      <div>
+        <div class="title">Billing Resolution Copilot</div>
+        <div class="subtitle">CX agent console</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="llmPill" title="Model the copilot is using"><i class="dot"></i><span>checking…</span></span>
+      <div class="seg" role="tablist" aria-label="View">
+        <button class="seg-b active" data-role="agent" title="What a CX agent needs">Agent</button>
+        <button class="seg-b" data-role="supervisor" title="Adds tokens, cost, model, trace and code links">Supervisor</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ── queue ── -->
+    <aside class="queue">
+      <div class="q-head">
+        <h2>Queue</h2>
+        <button class="btn ghost sm" id="newTicket">+ New ticket</button>
+      </div>
+      <div class="q-stats" id="qStats"></div>
+      <ul class="q-list" id="qList"></ul>
+    </aside>
+
+    <!-- ── ticket + suggestion ── -->
+    <section class="work" id="work">
+      <div class="empty" id="emptyState">
+        <div class="empty-icon">🎧</div>
+        <h3>Pick a ticket from the queue</h3>
+        <p>The copilot reads the customer's ledger, anomaly flags and similar resolved tickets, then suggests a fix with sources. You decide.</p>
+      </div>
+      <div id="ticketView" hidden></div>
+    </section>
+
+    <!-- ── customer + evidence ── -->
+    <aside class="side" id="side">
+      <div class="side-empty">Customer details appear here.</div>
+    </aside>
+  </main>
+
+  <!-- new ticket dialog -->
+  <dialog id="newDlg">
+    <form method="dialog" id="newForm">
+      <h3>New ticket</h3>
+      <label>Subscriber ID
+        <input id="newSub" list="subList" placeholder="S0402" pattern="S\d{4}" required autocomplete="off">
+        <datalist id="subList"></datalist>
+      </label>
+      <label>Customer's message
+        <textarea id="newText" rows="5" required placeholder="What did the customer say?"></textarea>
+      </label>
+      <div class="chips" id="exampleChips"></div>
+      <div class="dlg-actions">
+        <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok">Add to queue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="console.js"></script>
+</body>
+</html>

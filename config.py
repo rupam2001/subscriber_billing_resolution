@@ -30,7 +30,7 @@ AIRFLOW_URL = _env("AIRFLOW_URL", "http://airflow:8080")
 KIBANA_URL = _env("KIBANA_URL", "http://kibana:5601")
 MLFLOW_URL = _env("MLFLOW_URL", "http://mlflow:5000")
 API_URL = _env("API_URL", "http://api:8000")
-UI_URL = _env("UI_URL", "http://ui:8501")
+UI_URL = _env("UI_URL", "http://api:8000")   # the CX console is served by the API (/console)
 ES_URL = _env("ES_URL", "http://elasticsearch:9200")
 LANGFUSE_URL = _env("LANGFUSE_URL", "http://langfuse:3000")
 

@@ -178,7 +178,7 @@ async def status():
             "airflow": _probe_http(c, f"{config.AIRFLOW_URL}/health", _airflow_check),
             "mlflow": _probe_http(c, f"{config.MLFLOW_URL}/health"),
             "api": _probe_http(c, f"{config.API_URL}/health"),
-            "ui": _probe_http(c, f"{config.UI_URL}/_stcore/health"),
+            "ui": _probe_http(c, f"{config.UI_URL}/console/"),
             "langfuse": _probe_http(c, f"{config.LANGFUSE_URL}/api/public/health", _langfuse_check),
             "lmstudio": _probe_http(c, f"{config.LOCAL_LLM_BASE_URL.rstrip('/')}/models", _models_check),
         }

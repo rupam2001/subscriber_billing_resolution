@@ -132,6 +132,7 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 | 2026-12-12 | Spark runs inside the Airflow image (local mode) | Fewest containers; tasks double as plain scripts |
 | 2026-12-12 | Dev default `LLM_PROVIDER=local` (LM Studio); Claude for final eval/demo | User's LM Studio for free dev; TRD swap rule |
 | 2026-12-12 | Eval and briefing DAGs not triggered on boot | Avoid unplanned API spend |
+| 2026-12-13 | CX console = static web app (`ui/console/`) served by the API at :8501; Streamlit removed | A real agent workflow (queue → customer + ledger → suggestion with clickable sources → feedback) instead of a debug view; one container less on a tight VM; no build step |
 
 ## Open questions
 - [ ] Anthropic API key (or Bedrock)? Dev on LM Studio, final on Claude: OK?
@@ -167,3 +168,10 @@ _(log blockers and surprises here as we go)_
 - Multi vs single agent (same inputs, Gemini): multi 5 calls, $0.0016, 23 citations; single 1 call, $0.0053, 11 citations; both pass the number check. **Kept multi**: twice the grounded citations at a third of the list cost; slower only because of Google 503 retries.
 - The number check earned its keep: it caught "⁰₄79" for ₹479. Cause: `json.dumps` escaped ₹ as `\u20b9` in model input; fixed with `ensure_ascii=False` everywhere a model reads JSON (agent tool results, judge, briefing).
 - Fixed on the way: `output_schema()` stripped fields named `title`; 5xx "model overloaded" now retried; feedback acceptance rate only reported from 20 responses up; `copilot_ro` can't read feedback, so the briefing reads only its counts via the pipeline role.
+
+## Build notes (CX console, 2026-12-13)
+- http://localhost:8501 → `/console/`. Queue = 18 golden tickets (3 per category, ledger read as of each ticket's time) + 1 injection + 1 out-of-scope; "+ New ticket" adds your own.
+- Right panel: plan, anomaly flags, last-30-day ledger (flagged rows red, cited rows blue; amounts by type: charges, credits, benefits). Clicking a source chip scrolls to that ledger row or similar ticket.
+- Accept / Edit (your version saved) / Reject (optional reason) → `/feedback`. Status kept in the browser (localStorage).
+- Supervisor view adds retrieval scores, model, tokens, cost, Langfuse trace link, raw JSON and `</>` links into the viewer's Code tab (now highlights JS functions too).
+- Browser-tested: TKT00025 → APPLY_OFFER_CREDIT citing T0047904 (row highlighted), Accept saved; INJ01 shows the manipulation warning. No JS errors.

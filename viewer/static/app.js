@@ -11,7 +11,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const SERVICES = [
   ["airflow", "Airflow", "airflow"], ["postgres", "Postgres", null], ["elasticsearch", "Elasticsearch", null],
   ["kibana", "Kibana", "kibana"], ["mlflow", "MLflow", "mlflow"], ["langfuse", "Langfuse", "langfuse"],
-  ["api", "API", "api"], ["ui", "Streamlit", "ui"], ["llm", "LLM", null], ["lmstudio", "LM Studio", null],
+  ["api", "API", "api"], ["ui", "CX console", "ui"], ["llm", "LLM", null], ["lmstudio", "LM Studio", null],
 ];
 const KIND_LABEL = { source: "Source", compute: "Pipeline", model: "ML / AI", store: "Store", serving: "Serving", ui: "UI", external: "External client" };
 const probeName = (p) => (p === "llm" ? `LLM · ${S.spec.llm.provider}` : p);

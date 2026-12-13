@@ -66,7 +66,26 @@ def _span(node) -> tuple[int, int]:
     return start, node.end_lineno
 
 
-def find_symbol(src: str, symbol: str | None) -> tuple[int, int] | None:
+def find_js_symbol(src: str, symbol: str) -> tuple[int, int] | None:
+    """`function name(` or `const name =` → from that line until its brackets balance again (rough: ignores strings)."""
+    lines = src.splitlines()
+    pat = re.compile(rf"^(async\s+)?function\s+{re.escape(symbol)}\s*\(|^(const|let)\s+{re.escape(symbol)}\s*=")
+    for i, line in enumerate(lines):
+        if pat.match(line):
+            if "function" in line.split("(")[0]:   # top-level function: ends at the first "}" in column 0
+                return i + 1, next((j + 1 for j in range(i, len(lines)) if lines[j].startswith("}")), i + 1)
+            depth = 0
+            for j in range(i, len(lines)):
+                depth += sum(lines[j].count(c) for c in "({[") - sum(lines[j].count(c) for c in ")}]")
+                if depth <= 0 and (lines[j].rstrip().endswith((";", "}")) or j > i):
+                    return i + 1, j + 1
+            return i + 1, i + 1
+    return None
+
+
+def find_symbol(src: str, symbol: str | None, path: str = "") -> tuple[int, int] | None:
+    if path.endswith((".js", ".mjs")):
+        return find_js_symbol(src, symbol) if symbol else None
     try:
         tree = ast.parse(src)
     except SyntaxError:
@@ -105,8 +124,8 @@ def file(path: str = Query(...), symbol: str | None = None, line: int | None = N
     hl = None
     if line:
         hl = [line, line]
-    elif p.suffix == ".py":
-        r = find_symbol(src, symbol)
+    elif p.suffix in (".py", ".js", ".mjs"):
+        r = find_symbol(src, symbol, p.name)
         hl = list(r) if r else None
     lang = "dockerfile" if p.name.endswith("Dockerfile") else "makefile" if p.name == "Makefile" else LANG.get(p.suffix, "plaintext")
     return {"path": path, "language": lang, "content": src, "highlight": hl}
