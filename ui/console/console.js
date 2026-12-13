@@ -222,11 +222,13 @@ async function run(t) {
   btn.disabled = true; btn.textContent = "Working…";
   const box = $("#suggestion");
   box.innerHTML = `<div class="card"><div class="s-section" style="margin-top:0">Copilot is working</div><div class="steps">
-    ${STEPS.map(([k, label]) => `<div class="step" data-k="${k}"><span class="ic"></span>${label}<span class="ms"></span></div>`).join("")}</div></div>`;
+    ${STEPS.map(([k, label]) => `<div class="step" data-k="${k}"><span class="ic"></span>${label}<span class="ms"></span></div>`).join("")}</div></div>
+    <div id="liveFlow"></div>`;
   // the API answers in one response; advance the steps on a timer so the agent sees progress
   let i = 0;
   const tick = () => {
     $$(".step", box).forEach((el, j) => { el.classList.toggle("done", j < i); el.classList.toggle("run", j === i); });
+    const lf = $("#liveFlow"); if (lf) lf.innerHTML = liveFlowHtml(Math.min(i + 1, LIVE_STAGES.length - 1));
     if (i < STEPS.length - 1) i++;
   };
   tick(); const timer = setInterval(tick, 1600);
@@ -259,6 +261,7 @@ function renderResult(t, res) {
   const done = S.status[t.ticket_id];
   const viewer = S.cfg.viewer_url || "";
   const codeLink = (path, sym, txt) => viewer ? `<a class="code-link sup" target="_blank" rel="noopener" href="${esc(viewer)}/#code/${esc(path)}${sym ? "@" + esc(sym) : ""}">&lt;/&gt; ${esc(txt)}</a>` : "";
+  const flow = flowCard(res, t, `<ol class="tl">${trace(res, codeLink)}</ol>`);
 
   $("#suggestion").innerHTML = `
     <div class="card">
@@ -282,11 +285,11 @@ function renderResult(t, res) {
                   <span class="none" style="margin-left:auto">Your choice trains the next version.</span>`}
       </div>
     </div>
-    <div class="card">
-      <details class="trace">
-        <summary>How the copilot got here <span class="ms-tag">${(res.latency_ms / 1000).toFixed(1)} s</span></summary>
-        <ol class="tl">${trace(res, codeLink)}</ol>
-        <div class="sup">
+    ${flow.html}
+    <div class="card sup">
+      <details class="trace" open>
+        <summary>Supervisor details</summary>
+        <div>
           <div class="s-section">Supervisor</div>
           <dl class="kv">
             <dt>Model</dt><dd>${esc(res.provider)} · ${esc(res.model)} · prompt ${esc(res.prompt_version)}</dd>
@@ -299,6 +302,7 @@ function renderResult(t, res) {
       </details>
     </div>`;
 
+  flow.bind();
   $$(".chip[data-src]").forEach((ch) => ch.addEventListener("click", () => showSource(ch.dataset.src)));
   $$("#actions [data-act]").forEach((b) => b.addEventListener("click", () => act(t, res, b.dataset.act)));
   $("#undo")?.addEventListener("click", () => { delete S.status[t.ticket_id]; saveLocal(); renderResult(t, res); renderQueue(); });

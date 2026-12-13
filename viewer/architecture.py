@@ -462,7 +462,7 @@ CODE = {
     "serving": ["sql/init/01_init.sql"],
     "search": ["common_es.py"],
     "registry": ["pipelines/train_classifier.py#register"],
-    "cx_ui": ["ui/console/console.js#renderResult", "ui/console/console.js#run", "app/main.py#customer", "app/main.py#queue"],
+    "cx_ui": ["ui/console/console.js#renderResult", "ui/console/flow.js#flowModel", "ui/console/console.js#run", "app/main.py#customer", "app/main.py#queue"],
     "api": ["app/main.py"],
     "agent": ["app/agent.py#tool_loop", "app/agent.py#suggest", "app/prompts/v1/system.md"],
     "classifier": ["app/classifier.py#classify"],
