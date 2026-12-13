@@ -232,7 +232,7 @@ dialog input, dialog textarea { font: inherit; font-weight: 400; padding: 8px 10
 .wf-axis, .wf-row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; }
 .wf-ticks { position: relative; height: 16px; border-bottom: 1px solid var(--line); }
 .wf-ticks span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-4); white-space: nowrap; }
-.wf-ticks span:first-child { transform: none; } .wf-ticks span:last-child { transform: translateX(-100%); }
+.wf-ticks span:first-of-type { transform: none; } .wf-ticks span:last-of-type { transform: translateX(-100%); }
 .wf-row { padding: 4px 0; border-bottom: 1px solid #f3f4f6; }
 .wf-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
 .wf-row.sub .wf-label { padding-left: 12px; color: var(--ink-3); font-family: var(--mono); font-size: 11px; }
@@ -240,3 +240,44 @@ dialog input, dialog textarea { font: inherit; font-weight: 400; padding: 8px 10
 .wf-bar { position: absolute; top: 3px; height: 12px; border-radius: 3px; background: var(--k); min-width: 3px; }
 .wf-ms { position: absolute; top: 1px; font-size: 11px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wf-foot { font-size: 11px; color: var(--ink-4); margin-top: 8px; }
+
+/* ── step-through debugger ─────────────────────────────────────────────── */
+.f-head-r { display: flex; align-items: center; gap: 8px; }
+.dbg { position: sticky; top: -1px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px -4px 0;
+       padding: 8px 10px; background: #1f2937; border-radius: 10px; color: #e5e7eb; box-shadow: 0 6px 16px rgba(16,24,40,.18); }
+.dbg .btn { background: #374151; border-color: #4b5563; color: #f9fafb; }
+.dbg .btn:hover:not(:disabled) { background: #4b5563; }
+.dbg .btn.primary { background: var(--accent); border-color: var(--accent); }
+.dbg .btn:disabled { opacity: .35; cursor: default; }
+.dbg .btn.ghost { background: transparent; border-color: transparent; color: #9ca3af; margin-left: auto; }
+.dbg select { background: #374151; color: #f9fafb; border: 1px solid #4b5563; border-radius: 6px; font-size: 12px; padding: 3px 4px; }
+.dbg-sep { width: 1px; height: 18px; background: #4b5563; margin: 0 4px; }
+.dbg-pos { font-family: var(--mono); font-size: 12px; color: #d1d5db; margin-left: 6px; }
+.dbg-auto { font-size: 11px; color: #9ca3af; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.dbg-track { flex-basis: 100%; display: flex; gap: 3px; margin-top: 4px; }
+.dbg-dot { flex: 1; height: 6px; border: 0; padding: 0; border-radius: 3px; background: #4b5563; cursor: pointer; }
+.dbg-dot.done { background: color-mix(in srgb, var(--k) 55%, #4b5563); }
+.dbg-dot.cur { background: var(--k); box-shadow: 0 0 0 2px #fff; }
+/* graph while debugging: future steps faint, current one lit up */
+.debugging .f-node.todo { opacity: .28; filter: grayscale(.6); }
+.debugging .f-node.done { border-left-color: var(--k); opacity: .85; }
+.debugging .f-node.done .f-kind::after { content: " ✓"; color: var(--ok); }
+.debugging .f-node.cur { outline: 3px solid var(--k); outline-offset: 2px; transform: scale(1.03); box-shadow: 0 8px 22px rgba(16,24,40,.18);
+                         animation: fpulse 1.4s ease-in-out infinite; }
+.debugging .f-node.todo .f-out, .debugging .f-node.todo .f-ms, .debugging .f-node.todo .f-tok { visibility: hidden; }
+/* timeline while debugging */
+.wf-ticks { overflow: visible; }
+.wf-cursor { position: absolute; top: 0; width: 2px; height: 2000px; background: #ef4444; z-index: 2; pointer-events: none; transition: left .25s; }
+.wf-cursor::before { content: ""; position: absolute; top: -2px; left: -4px; border: 5px solid transparent; border-top-color: #ef4444; }
+.wf { position: relative; overflow: hidden; }
+.debugging .wf-row.todo { opacity: .25; }
+.debugging .wf-row.cur { background: #fef9c3; border-radius: 6px; }
+.debugging .wf-row.cur .wf-label { font-weight: 650; color: var(--ink); }
+/* inline detail under the current step */
+.f-detail.dbg-detail { position: relative; z-index: 3; border: 2px solid #1f2937; background: #fff; margin: 12px 0; width: 100%; box-shadow: 0 6px 18px rgba(16,24,40,.12); }
+.dbg-step { font-family: var(--mono); font-size: 11px; background: #1f2937; color: #fff; border-radius: 5px; padding: 2px 7px; }
+.dbg-par { font-size: 12px; color: var(--ink-3); margin: -2px 0 8px; }
+.dbg-out { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 7px 10px; font-size: 13px; margin-bottom: 10px; }
+.dbg-out span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ok); margin-right: 8px; }
+.dbg-next { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--ink-3); }
+kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #f9fafb; color: var(--ink-2); }

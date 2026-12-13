@@ -19,34 +19,34 @@ function flowModel(res, t) {
   const find = (name) => ev.find((e) => e.name === name) || {};
   const rows = [];
   const mask = find("Mask PII");
-  rows.push([{ id: "msg", kind: "input", title: "Customer message", tech: mask.changed ? "PII masked before anything else" : "PII check: nothing to mask",
+  rows.push([{ id: "msg", kind: "input", title: "Customer message", tech: mask.changed ? "PII masked before anything else" : "PII check: nothing to mask", evi: ev.indexOf(mask),
     out: res.complaint_masked || t.complaint_text, ms: mask.ms, detail: () => detailMsg(res, t) }]);
   const sc = find("Injection + scope screen"), cl = find("Classify");
   const c = res.classification;
   rows.push([
-    { id: "screen", kind: "llm", title: "Injection + scope screen", tech: "fast model + rules", ms: sc.ms,
+    { id: "screen", kind: "llm", title: "Injection + scope screen", tech: "fast model + rules", ms: sc.ms, evi: ev.indexOf(sc),
       out: res.screen.injection ? "⚠️ instruction-like text found" : res.screen.in_scope ? "in scope, no injection" : "out of scope",
       warn: res.screen.injection || !res.screen.in_scope, detail: () => detailScreen(res) },
     { id: "classify", kind: c.source === "llm" ? "llm" : "code", title: "Classify", tech: c.source === "llm" ? "fast model, structured output" : "TF-IDF fallback (MLflow champion)",
-      ms: cl.ms, out: `${ANOMALY[c.category] || c.category.replace(/_/g, " ")} · ${Math.round(c.confidence * 100)}%`, detail: () => detailClassify(res) },
+      ms: cl.ms, evi: ev.indexOf(cl), out: `${ANOMALY[c.category] || c.category.replace(/_/g, " ")} · ${Math.round(c.confidence * 100)}%`, detail: () => detailClassify(res) },
   ]);
   if (res.outcome === "refused") {
     rows.push([{ id: "answer", kind: "output", title: "Refused", tech: "fixed refusal, no lookups", out: "Out of scope for this customer's billing", detail: () => detailAnswer(res) }]);
   } else {
     const rt = find("Hybrid retrieval");
-    rows.push([{ id: "retrieve", kind: "search", title: "Hybrid retrieval", tech: "BM25 + vector → RRF → cross-encoder rerank", ms: rt.ms,
+    rows.push([{ id: "retrieve", kind: "search", title: "Hybrid retrieval", tech: "BM25 + vector → RRF → cross-encoder rerank", ms: rt.ms, evi: ev.indexOf(rt),
       out: `${res.retrieved_tickets.length} similar tickets${rt.category_filter ? " · filter " + rt.category_filter.replace(/_/g, " ") : " · no filter"}`,
       detail: () => detailRetrieve(res) }]);
     const turns = ev.filter((e) => e.kind === "llm" && e.step);
     const loop = [];
     turns.forEach((tu) => {
-      loop.push([{ id: "turn-" + tu.step + (tu.name === "JSON retry" ? "r" : ""), kind: "llm", title: tu.name, tech: tu.model, ms: tu.ms,
+      loop.push([{ id: "turn-" + tu.step + (tu.name === "JSON retry" ? "r" : ""), kind: "llm", title: tu.name, tech: tu.model, ms: tu.ms, evi: ev.indexOf(tu),
         out: tu.asked_for.length ? `asks for ${tu.asked_for.length} tool${tu.asked_for.length > 1 ? "s" : ""}` : "writes the final answer",
         tokens: `${tu.input_tokens} in · ${tu.output_tokens} out`, detail: () => detailTurn(res, tu) }]);
       const tools = ev.filter((e) => e.kind === "tool" && e.step === tu.step && tu.name !== "JSON retry");
       if (tools.length) loop.push(tools.map((tl, i) => {
         const call = res.tool_calls.filter((x) => x.step === tu.step)[i] || {};
-        return { id: `tool-${tu.step}-${i}`, kind: "tool", title: tl.name.replace(/_/g, " "), tech: TOOL_TECH[tl.name] || "tool", ms: tl.ms,
+        return { id: `tool-${tu.step}-${i}`, kind: "tool", title: tl.name.replace(/_/g, " "), tech: TOOL_TECH[tl.name] || "tool", ms: tl.ms, evi: ev.indexOf(tl),
           out: tl.error ? "❌ " + String(call.result).slice(0, 60) : tl.rows != null ? `${tl.rows} row${tl.rows === 1 ? "" : "s"} back` : "details back",
           args: call.arguments, warn: tl.error, detail: () => detailTool(call, tl) };
       }));
@@ -57,12 +57,12 @@ function flowModel(res, t) {
     rows.push([{ id: "answer", kind: "output", title: "Suggestion (validated JSON)", tech: "Pydantic schema", out: `${s.resolution_code} · ${Math.round(s.confidence * 100)}%`,
       warn: res.outcome !== "ok", detail: () => detailAnswer(res) }]);
     const g = find("Guardrails");
-    rows.push([{ id: "guard", kind: "guard", title: "Guardrails", tech: "citations exist for this customer · injection → review", ms: g.ms,
+    rows.push([{ id: "guard", kind: "guard", title: "Guardrails", tech: "citations exist for this customer · injection → review", ms: g.ms, evi: ev.indexOf(g),
       out: res.flags.guardrail.length ? `${res.flags.guardrail.length} issue(s) · human review` : s.needs_human_review ? "all sources ok · human review" : "all sources verified",
       warn: res.flags.guardrail.length > 0 || s.needs_human_review, detail: () => detailGuard(res) }]);
   }
   const a = find("Audit row");
-  rows.push([{ id: "audit", kind: "store", title: "Audit + trace", tech: "Postgres audit.requests · Langfuse", ms: a.ms, out: "request " + res.request_id,
+  rows.push([{ id: "audit", kind: "store", title: "Audit + trace", tech: "Postgres audit.requests · Langfuse", ms: a.ms, evi: ev.indexOf(a), out: "request " + res.request_id,
     detail: () => detailAudit(res) }]);
   return rows;
 }
@@ -103,18 +103,22 @@ function flowHtml(rows, states = {}) {
     : rowHtml(r, states)).join(CONN)}</div>`;
 }
 
+function wfTotal(res) {
+  const ev = res.timeline || [];
+  return Math.max(res.latency_ms, ...ev.map((e) => e.start_ms + e.ms), 1);
+}
 function waterfallHtml(res) {
   const ev = res.timeline || [];
   const total = Math.max(res.latency_ms, ...ev.map((e) => e.start_ms + e.ms), 1);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => `<span style="left:${f * 100}%">${msFmt(Math.round(total * f))}</span>`).join("");
   return `<div class="wf">
-    <div class="wf-axis"><div></div><div class="wf-ticks">${ticks}</div></div>
+    <div class="wf-axis"><div></div><div class="wf-ticks">${ticks}<i class="wf-cursor" hidden></i></div></div>
     ${ev.map((e) => {
       const [, color] = KIND[e.kind] || ["", "#999"];
       const left = (e.start_ms / total) * 100, width = Math.max((e.ms / total) * 100, 0.4);
       const label = e.kind === "tool" ? "↳ " + e.name.replace(/_/g, " ") : e.name;
       const extra = e.kind === "llm" && e.input_tokens != null ? ` · ${e.input_tokens}→${e.output_tokens} tok` : e.rows != null ? ` · ${e.rows} rows` : "";
-      return `<div class="wf-row ${e.kind === "tool" ? "sub" : ""}">
+      return `<div class="wf-row ${e.kind === "tool" ? "sub" : ""}" data-evi="${ev.indexOf(e)}">
         <div class="wf-label" title="${esc(e.name)}">${esc(label)}</div>
         <div class="wf-track"><div class="wf-bar" style="left:${left}%;width:${width}%;--k:${color}"></div>
           <span class="wf-ms" style="${left + width > 70 ? `right:calc(${100 - left}% + 6px)` : `left:calc(${left + width}% + 6px)`}">${msFmt(e.ms)}${esc(extra)}</span></div>
@@ -129,53 +133,188 @@ function legendHtml() {
     `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join("")}</div>`;
 }
 
-// the card shown under the suggestion
+// the card shown under the suggestion: Flow / Timeline / Steps, plus a debugger that replays the recorded request
+// one step at a time (◀ ▶, keyboard ← → Home End, Space = play/pause)
 function flowCard(res, t, stepsHtml = "") {
   const rows = flowModel(res, t);
-  const byId = Object.fromEntries(rows.flatMap((r) => (r.loop ? r.loop.flat() : r)).map((n) => [n.id, n]));
+  // execution order = the graph read top to bottom; remember which nodes ran side by side
+  const order = [];
+  const peers = {};
+  const addRow = (row) => { row.forEach((n) => { peers[n.id] = row.filter((x) => x !== n).map((x) => x.title); order.push(n); }); };
+  rows.forEach((r) => (r.loop ? r.loop.forEach(addRow) : addRow(r)));
+  const byId = Object.fromEntries(order.map((n) => [n.id, n]));
+  const total = wfTotal(res);
   const view = localStorage.getItem("cx.flowView") || "graph";
-  const html = `<div class="card flow-card">
+  const autoDebug = localStorage.getItem("cx.debugAuto") === "1";
+
+  const html = `<div class="card flow-card" id="flowCard">
     <div class="f-head">
-      <h3>Request flow <span class="f-total">${msFmt(res.latency_ms)}</span></h3>
-      <div class="seg sm" id="flowSeg">
-        <button class="seg-b ${view === "graph" ? "active" : ""}" data-v="graph">Flow</button>
-        <button class="seg-b ${view === "wf" ? "active" : ""}" data-v="wf">Timeline</button>
-        <button class="seg-b ${view === "list" ? "active" : ""}" data-v="list">Steps</button>
+      <h3>Request flow <span class="f-total">${msFmt(res.latency_ms)} · ${order.length} steps</span></h3>
+      <div class="f-head-r">
+        <button class="btn sm" id="dbgStart" title="Replay this request one step at a time">🐞 Step through</button>
+        <div class="seg sm" id="flowSeg">
+          <button class="seg-b ${view === "graph" ? "active" : ""}" data-v="graph">Flow</button>
+          <button class="seg-b ${view === "wf" ? "active" : ""}" data-v="wf">Timeline</button>
+          <button class="seg-b ${view === "list" ? "active" : ""}" data-v="list">Steps</button>
+        </div>
       </div>
     </div>
+    <div class="dbg" id="dbg" hidden>
+      <button class="btn sm" data-d="first" title="Restart (Home)">⏮</button>
+      <button class="btn sm" data-d="prev" title="Step back (←)">◀ Back</button>
+      <button class="btn sm primary" data-d="next" title="Step (→)">Step ▶</button>
+      <button class="btn sm" data-d="last" title="Jump to the end (End)">⏭</button>
+      <span class="dbg-sep"></span>
+      <button class="btn sm" data-d="play" title="Play / pause (Space)">▶ Play</button>
+      <select id="dbgSpeed" title="Auto-play speed">
+        <option value="3000">slow</option><option value="1500" selected>normal</option><option value="700">fast</option>
+      </select>
+      <span class="dbg-pos" id="dbgPos"></span>
+      <label class="dbg-auto" title="Open every new suggestion in step mode"><input type="checkbox" id="dbgAuto" ${autoDebug ? "checked" : ""}> always</label>
+      <button class="btn ghost sm" data-d="exit" title="Exit (Esc)">✕ Exit</button>
+      <div class="dbg-track" id="dbgTrack">${order.map((n, i) =>
+        `<button class="dbg-dot" data-i="${i}" title="${i + 1}. ${esc(n.title)}" style="--k:${KIND[n.kind][1]}"></button>`).join("")}</div>
+    </div>
     ${legendHtml()}
-    <div id="flowBody" ${view === "graph" ? "" : "hidden"}>${flowHtml(rows)}<p class="f-hint">Click a box to see what went in and what came out.</p></div>
+    <div id="flowBody" ${view === "graph" ? "" : "hidden"}>${flowHtml(rows)}<p class="f-hint">Click a box to see what went in and what came out, or 🐞 step through the request.</p></div>
     <div id="wfBody" ${view === "wf" ? "" : "hidden"}>${waterfallHtml(res)}</div>
     <div id="listBody" ${view === "list" ? "" : "hidden"}>${stepsHtml}</div>
     <div class="f-detail" id="flowDetail" hidden></div>
   </div>`;
+
+  // ── detail panel (also used by the debugger, which adds step info and "next") ──
+  const detailHtml = (n, dbgIdx) => {
+    const step = dbgIdx != null;
+    const ev = (res.timeline || [])[n.evi];
+    const next = step ? order[dbgIdx + 1] : null;
+    return `<div class="f-d-head">
+        ${step ? `<span class="dbg-step">Step ${dbgIdx + 1}/${order.length}</span>` : ""}
+        <span class="f-kind" style="--k:${KIND[n.kind][1]}">${esc(KIND[n.kind][0])}</span>
+        <b>${esc(n.title)}</b><span class="f-tech">${esc(n.tech || "")}</span>
+        ${n.ms != null ? `<span class="f-ms">${msFmt(n.ms)}${ev ? ` · started at ${msFmt(ev.start_ms)}` : ""}</span>` : ""}
+        ${step ? "" : `<button class="btn ghost sm" id="fdClose" style="margin-left:auto">✕</button>`}
+      </div>
+      ${peers[n.id]?.length ? `<div class="dbg-par">⇉ Ran in parallel with ${peers[n.id].map((x) => `<b>${esc(x)}</b>`).join(", ")}</div>` : ""}
+      ${step && n.out ? `<div class="dbg-out"><span>Result</span>${esc(n.out)}</div>` : ""}
+      ${n.detail ? n.detail() : ""}
+      ${step ? `<div class="dbg-next">${next ? `Next: <b>${esc(next.title)}</b> <kbd>→</kbd>` : "End of request. <kbd>Home</kbd> to restart"}</div>` : ""}`;
+  };
+
   const bind = () => {
+    const card = $("#flowCard");
+    const box = $("#flowDetail");
+    const curView = () => $("#flowSeg .seg-b.active").dataset.v;
+    const setView = (v) => {
+      localStorage.setItem("cx.flowView", v);
+      $$("#flowSeg .seg-b").forEach((x) => x.classList.toggle("active", x.dataset.v === v));
+      $("#flowBody").hidden = v !== "graph";
+      $("#wfBody").hidden = v !== "wf";
+      $("#listBody").hidden = v !== "list";
+    };
+    const clearSel = () => $$(".flow-card .f-node.sel").forEach((x) => x.classList.remove("sel"));
+
+    // ── debugger ──
+    const D = { on: false, i: 0, timer: null };
+    const stop = () => { clearInterval(D.timer); D.timer = null; $('#dbg [data-d="play"]').textContent = "▶ Play"; };
+    const show = (i) => {
+      D.i = Math.max(0, Math.min(order.length - 1, i));
+      const n = order[D.i];
+      // graph: done / current / not yet
+      order.forEach((m, j) => {
+        const el = $(`.flow-card .f-node[data-node="${m.id}"]`);
+        if (!el) return;
+        el.classList.toggle("done", j < D.i); el.classList.toggle("cur", j === D.i); el.classList.toggle("todo", j > D.i);
+      });
+      // timeline: rows already run, the current row, the cursor at the step's start
+      const ev = res.timeline || [];
+      // steps with no event of their own (the validated answer) sit where the previous step ended
+      const prev = order.slice(0, D.i).reverse().find((m) => m.evi >= 0);
+      const at = n.evi >= 0 ? ev[n.evi].start_ms : prev ? ev[prev.evi].start_ms + ev[prev.evi].ms : 0;
+      const seen = new Set(order.slice(0, D.i + 1).map((m) => m.evi));
+      $$(".flow-card .wf-row").forEach((r) => {
+        const k = +r.dataset.evi;
+        r.classList.toggle("cur", k === n.evi); r.classList.toggle("todo", !seen.has(k));
+      });
+      const cur = $(".flow-card .wf-cursor");
+      cur.hidden = false; cur.style.left = `${(at / total) * 100}%`;
+      // progress dots + position
+      $$("#dbgTrack .dbg-dot").forEach((d, j) => { d.classList.toggle("done", j < D.i); d.classList.toggle("cur", j === D.i); });
+      $("#dbgPos").textContent = `${D.i + 1} / ${order.length} · t = ${msFmt(at)}`;
+      $('#dbg [data-d="prev"]').disabled = $('#dbg [data-d="first"]').disabled = D.i === 0;
+      $('#dbg [data-d="next"]').disabled = $('#dbg [data-d="last"]').disabled = D.i === order.length - 1;
+      // the detail sits right under the current step, like a debugger's inline values
+      box.innerHTML = detailHtml(n, D.i); box.hidden = false; box.classList.add("dbg-detail");
+      const anchor = curView() === "wf" ? $(`.flow-card .wf-row[data-evi="${n.evi}"]`) || [...$$(".flow-card .wf-row:not(.todo)")].pop()
+        : $(`.flow-card .f-node[data-node="${n.id}"]`)?.closest(".f-par, .f-row");
+      if (anchor) anchor.after(box);
+      (anchor || box).scrollIntoView({ behavior: "smooth", block: "center" });
+      if (D.i === order.length - 1) stop();
+    };
+    const enter = () => {
+      if (curView() === "list") setView("graph");
+      D.on = true; card.classList.add("debugging"); clearSel();
+      $("#dbg").hidden = false; $("#dbgStart").hidden = true;
+      window.__flowDbg = key;
+      show(0);
+    };
+    const exit = () => {
+      stop(); D.on = false; card.classList.remove("debugging");
+      $("#dbg").hidden = true; $("#dbgStart").hidden = false;
+      $$(".flow-card .f-node").forEach((el) => el.classList.remove("done", "cur", "todo"));
+      $$(".flow-card .wf-row").forEach((r) => r.classList.remove("cur", "todo"));
+      $(".flow-card .wf-cursor").hidden = true;
+      box.hidden = true; box.classList.remove("dbg-detail"); card.appendChild(box);
+      if (window.__flowDbg === key) window.__flowDbg = null;
+    };
+    const play = () => {
+      if (D.timer) return stop();
+      if (D.i === order.length - 1) show(0);
+      $('#dbg [data-d="play"]').textContent = "⏸ Pause";
+      D.timer = setInterval(() => show(D.i + 1), +$("#dbgSpeed").value);
+    };
+    const act = { first: () => { stop(); show(0); }, prev: () => { stop(); show(D.i - 1); }, next: () => { stop(); show(D.i + 1); },
+                  last: () => { stop(); show(order.length - 1); }, play, exit };
+    const key = (e) => {
+      if (!D.on || !document.body.contains(card)) return false;
+      const k = { ArrowRight: "next", ArrowLeft: "prev", Home: "first", End: "last", " ": "play", Escape: "exit" }[e.key];
+      if (!k) return false;
+      e.preventDefault(); act[k](); return true;
+    };
+    $("#dbgStart").addEventListener("click", enter);
+    $$("#dbg [data-d]").forEach((b) => b.addEventListener("click", () => act[b.dataset.d]()));
+    $$("#dbgTrack .dbg-dot").forEach((d) => d.addEventListener("click", () => { stop(); show(+d.dataset.i); }));
+    $("#dbgSpeed").addEventListener("change", () => { if (D.timer) { stop(); play(); } });
+    $("#dbgAuto").addEventListener("change", (e) => localStorage.setItem("cx.debugAuto", e.target.checked ? "1" : "0"));
+
+    // ── views + click-to-inspect (outside the debugger) ──
     $$("#flowSeg .seg-b").forEach((b) => b.addEventListener("click", () => {
-      localStorage.setItem("cx.flowView", b.dataset.v);
-      $$("#flowSeg .seg-b").forEach((x) => x.classList.toggle("active", x === b));
-      $("#flowBody").hidden = b.dataset.v !== "graph";
-      $("#wfBody").hidden = b.dataset.v !== "wf";
-      $("#listBody").hidden = b.dataset.v !== "list";
-      $("#flowDetail").hidden = true; $$(".flow-card .f-node.sel").forEach((x) => x.classList.remove("sel"));
+      if (b.dataset.v === "list" && D.on) exit();
+      setView(b.dataset.v);
+      if (D.on) show(D.i);   // keep the cursor, re-anchor the detail in the other view
+      else { box.hidden = true; clearSel(); }
     }));
     $$(".flow-card .f-node[data-node]").forEach((el) => el.addEventListener("click", () => {
       const n = byId[el.dataset.node];
       if (!n?.detail) return;
+      if (D.on) { stop(); show(order.indexOf(n)); return; }   // in the debugger, clicking a box jumps there
       const open = el.classList.contains("sel");
-      $$(".flow-card .f-node.sel").forEach((x) => x.classList.remove("sel"));
-      const box = $("#flowDetail");
+      clearSel();
       if (open) { box.hidden = true; return; }
       el.classList.add("sel");
-      box.innerHTML = `<div class="f-d-head"><span class="f-kind" style="--k:${KIND[n.kind][1]}">${esc(KIND[n.kind][0])}</span>
-        <b>${esc(n.title)}</b><span class="f-tech">${esc(n.tech || "")}</span>${n.ms != null ? `<span class="f-ms">${msFmt(n.ms)}</span>` : ""}
-        <button class="btn ghost sm" id="fdClose" style="margin-left:auto">✕</button></div>${n.detail()}`;
-      box.hidden = false;
+      box.innerHTML = detailHtml(n); box.hidden = false;
       $("#fdClose").addEventListener("click", () => { box.hidden = true; el.classList.remove("sel"); });
       box.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }));
+    if (autoDebug) enter();
   };
   return { html, bind };
 }
+
+// one keyboard handler for the page: routed to the flow card whose debugger is open
+document.addEventListener("keydown", (e) => {
+  if (!window.__flowDbg || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  window.__flowDbg(e);
+});
 
 // ── node details ──────────────────────────────────────────────────────────
 const pre = (v) => `<pre class="f-pre">${esc(typeof v === "string" ? v : JSON.stringify(v, null, 2))}</pre>`;
