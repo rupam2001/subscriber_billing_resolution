@@ -43,7 +43,9 @@ def output_schema(model: type[BaseModel]) -> dict:
     """JSON Schema for structured outputs: inline refs, no unsupported numeric bounds."""
     def clean(node):
         if isinstance(node, dict):
-            return {k: clean(v) for k, v in node.items() if k not in ("minimum", "maximum", "title")}
+            if "properties" in node:   # field names are data, not keywords: a field called "title" must stay
+                node = {**node, "properties": {name: clean(sub) for name, sub in node["properties"].items()}}
+            return {k: (v if k == "properties" else clean(v)) for k, v in node.items() if k not in ("minimum", "maximum", "title")}
         if isinstance(node, list):
             return [clean(v) for v in node]
         return node

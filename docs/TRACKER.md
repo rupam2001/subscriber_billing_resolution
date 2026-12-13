@@ -15,7 +15,7 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 | 3. Retrieval | ✅ | Sample query returns sensible tickets with IDs; TF-IDF champion registered | |
 | 4. Claude agent + MCP | 🟨 | Duplicate charge → `REFUND_DUPLICATE` with right txn IDs; tools work from Claude Code via MCP | |
 | 5. Evaluation | ✅ | `eval/report.md` with metric, value, n for every row | |
-| 6. Briefing | ⬜ | DOCX + PPTX with citations; number check passes | |
+| 6. Briefing | ✅ | DOCX + PPTX with citations; number check passes | |
 | 7. Polish | ⬜ | runbook + decisions docs let another engineer run it | |
 | 8. One-command hardening | ⬜ | `down -v && up -d` → green with no manual steps | |
 
@@ -99,13 +99,13 @@ Status key: ⬜ todo · 🟨 in progress · ✅ done · ⛔ blocked · ➖ skipp
 - [x] P5.9 (Gemini 2.5 Flash, sample 30: resolution 1.000, citation precision 0.879, injection 5/5, refusal 5/5, failures 0) ✔ Verify: report complete with n on every row
 
 ## Phase 6: Briefing
-- [ ] P6.1 `briefing/templates/briefing_template.docx`, `deck_template.pptx`
-- [ ] P6.2 `build_inputs` (KPIs computed in code from gold)
-- [ ] P6.3 Orchestrator (Sonnet) + per-category subagents (Haiku); single-agent variant for comparison
-- [ ] P6.4 Render DOCX + PPTX (KPI chart slide, citations appendix)
-- [ ] P6.5 `number_check` + `audit.briefings` draft → approved
-- [ ] P6.6 `dag_06_weekly_briefing` + `make briefing`
-- [ ] P6.7 ✔ Verify: both files written, citations present, number check passes
+- [x] P6.1 `briefing/templates/briefing_template.docx`, `deck_template.pptx`
+- [x] P6.2 `build_inputs` (KPIs computed in code from gold)
+- [x] P6.3 Orchestrator (Sonnet) + per-category subagents (Haiku); single-agent variant for comparison
+- [x] P6.4 Render DOCX + PPTX (KPI chart slide, citations appendix)
+- [x] P6.5 `number_check` + `audit.briefings` draft → approved
+- [x] P6.6 `dag_06_weekly_briefing` + `make briefing`
+- [x] P6.7 (week 2026-11-23: 95 numbers checked, 0 unmatched; draft in audit.briefings) ✔ Verify: both files written, citations present, number check passes
 
 ## Phase 7: Polish
 - [ ] P7.1 TF-IDF vs Haiku comparison write-up (F1 + cost)
@@ -160,3 +160,10 @@ _(log blockers and surprises here as we go)_
 - Docker: host port 5432 is taken by `between-us-postgres` → `PG_PORT=5434`. A container whose port bind fails starts with **no network** ("Name or service not known"). Elasticsearch now `restart: unless-stopped` (OOM-killed twice while `airflowlearn` ran).
 - Run 3 (accepted baseline): all targets met on n = 30 / 5 / 5. Run 2 lost 3 cases + 2 refusals to Google timeouts: the adapter had turned off SDK retries for connection errors too; now retried with backoff (tests added).
 - Judge flagged 4/30 not grounded: 2 anomaly claims citing a similar ticket instead of the anomaly result, 1 invented "28-day validity", 1 judge error (it wasn't shown the subscriber ID; fixed).
+
+## Build notes (Phase 6, 2026-12-13)
+- `make briefing` (or `dag_06_weekly_briefing`, manual; `BRIEFING_WEEKLY=true` → Mondays) → `output/briefings/<week>/briefing_<week>.docx|.pptx` (gitignored), draft row in `audit.briefings`; approve with `python -m briefing.generate_briefing approve <id> <name>` (refused if the number check failed).
+- Default week = last complete week before the latest rule detection (2026-11-23: 44 anomalies vs 73).
+- Multi vs single agent (same inputs, Gemini): multi 5 calls, $0.0016, 23 citations; single 1 call, $0.0053, 11 citations; both pass the number check. **Kept multi**: twice the grounded citations at a third of the list cost; slower only because of Google 503 retries.
+- The number check earned its keep: it caught "⁰₄79" for ₹479. Cause: `json.dumps` escaped ₹ as `\u20b9` in model input; fixed with `ensure_ascii=False` everywhere a model reads JSON (agent tool results, judge, briefing).
+- Fixed on the way: `output_schema()` stripped fields named `title`; 5xx "model overloaded" now retried; feedback acceptance rate only reported from 20 responses up; `copilot_ro` can't read feedback, so the briefing reads only its counts via the pipeline role.

@@ -93,7 +93,7 @@ def tool_loop(subscriber_id: str, complaint: str, cls: dict, tickets: list[dict]
             calls.append({"step": step, "name": c.name, "arguments": c.arguments, "result": result, "is_error": is_error,
                           "latency_ms": int((time.perf_counter() - started) * 1000)})
             messages.append({"role": "tool", "tool_call_id": c.id, "name": c.name, "is_error": is_error,
-                             "content": result if isinstance(result, str) else json.dumps(result, default=str)})
+                             "content": result if isinstance(result, str) else json.dumps(result, default=str, ensure_ascii=False)})   # ₹, not \u20b9
         if step == config.AGENT_MAX_STEPS - 1:
             messages.append({"role": "user", "content": "Last turn: answer now with the JSON, no more tool calls."})
     return None, calls, usage, "ceiling", seen_tickets, model

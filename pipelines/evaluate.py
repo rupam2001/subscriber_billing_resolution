@@ -161,8 +161,8 @@ def judge(case: dict, r: dict) -> dict | None:
                                     for t in r.get("retrieved_tickets", [])]}
     s = r["suggestion"]
     answer = {k: s[k] for k in ("resolution_code", "summary", "steps", "citations")}
-    msg = (f"<complaint>{case['complaint_text']}</complaint>\n<evidence>{json.dumps(evidence)}</evidence>\n"
-           f"<answer>{json.dumps(answer)}</answer>")
+    msg = (f"<complaint>{case['complaint_text']}</complaint>\n<evidence>{json.dumps(evidence, ensure_ascii=False)}</evidence>\n"
+           f"<answer>{json.dumps(answer, ensure_ascii=False)}</answer>")
     try:
         out = llm.chat("main", JUDGE_PROMPT, [{"role": "user", "content": msg}], schema=output_schema(Verdict),
                        max_tokens=800, effort="low")

@@ -13,3 +13,5 @@ test:      ; docker compose exec api python -m pytest -q tests
 eval:      ; docker compose exec -e EVAL_SAMPLE=$${EVAL_SAMPLE:-30} airflow python -m pipelines.evaluate all
 calibrate: ; docker compose exec airflow python -m pipelines.evaluate calibrate
 baseline:  ; docker compose exec airflow python -m pipelines.evaluate baseline
+# WEEK=2026-11-23 make briefing (default: last complete week) → output/briefings/<week>/*.docx + *.pptx, draft in audit.briefings
+briefing:  ; docker compose exec -w /opt/project airflow python -m briefing.generate_briefing all $${WEEK:+--week $$WEEK}

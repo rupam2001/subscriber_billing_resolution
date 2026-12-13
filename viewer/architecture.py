@@ -261,7 +261,8 @@ NODES = [
         "prod": {"tech": "Claude + document generation", "alts": ["Claude Skills / code execution", "Scheduled Databricks job"],
                  "why": "Mirrors the role's briefing + slides work."},
         "tasks": ["dag_06_weekly_briefing.build_inputs", "dag_06_weekly_briefing.generate_weekly_briefing",
-                  "dag_06_weekly_briefing.number_check", "dag_06_weekly_briefing.save_draft"], "probe": "airflow",
+                  "dag_06_weekly_briefing.number_check", "dag_06_weekly_briefing.render_documents",
+                  "dag_06_weekly_briefing.save_draft"], "probe": "airflow",
     },
 ]
 
@@ -366,13 +367,14 @@ DAGS = [
     },
     {
         "id": "dag_06_weekly_briefing", "title": "Weekly briefing (DOCX + PPTX)", "tags": ["genai"],
-        "schedule": "@weekly / manual", "triggers_on": [], "emits": [],
+        "schedule": "Manual (BRIEFING_WEEKLY=true → Mondays 06:00)", "triggers_on": [], "emits": [],
         "doc": "Compute KPIs in code, orchestrator + per-category subagents write the narrative, render DOCX and PPTX, verify every number, save as draft for approval.",
         "tasks": [
             {"id": "build_inputs", "deps": [], "node": "briefing", "what": "Anomaly counts by type and plan, week-over-week change, top 20 tickets per category, acceptance rate.", "outputs": []},
-            {"id": "generate_weekly_briefing", "deps": ["build_inputs"], "node": "briefing", "what": "Sonnet orchestrator + Haiku subagent per category → DOCX + PPTX from templates.", "outputs": []},
-            {"id": "number_check", "deps": ["generate_weekly_briefing"], "node": "briefing", "what": "Every number in the text must match the source table.", "outputs": []},
-            {"id": "save_draft", "deps": ["number_check"], "node": "audit", "what": "Record draft in audit.briefings for human approval.", "outputs": ["pg.audit.briefings"]},
+            {"id": "generate_weekly_briefing", "deps": ["build_inputs"], "node": "briefing", "what": "One fast-model subagent per category (its slice only) + main-model orchestrator → narrative with citations.", "outputs": []},
+            {"id": "number_check", "deps": ["generate_weekly_briefing"], "node": "briefing", "what": "Every number in the text must appear in the inputs computed from gold.", "outputs": []},
+            {"id": "render_documents", "deps": ["number_check"], "node": "briefing", "what": "python-docx + python-pptx fill the templates → output/briefings/<week>/ (DOCX with citations appendix, PPTX with KPI chart).", "outputs": []},
+            {"id": "save_draft", "deps": ["render_documents"], "node": "audit", "what": "Record draft in audit.briefings; a person approves it.", "outputs": ["pg.audit.briefings"]},
         ],
     },
 ]
@@ -470,7 +472,8 @@ CODE = {
     "llm": ["app/llm.py", "app/llm_claude.py#ClaudeAdapter", "app/llm_openai.py#OpenAICompatAdapter"],
     "guardrails": ["app/guardrails.py#screen", "app/guardrails.py#check_citations"],
     "evaluation": ["pipelines/evaluate.py#compute", "pipelines/evaluate.py#judge", "eval/golden_set.jsonl", "tests/test_eval_gate.py"],
-    "briefing": [],
+    "briefing": ["briefing/generate_briefing.py#inputs", "briefing/generate_briefing.py#write", "briefing/generate_briefing.py#number_check",
+                 "app/prompts/v1/briefing_subagent.md", "app/prompts/v1/briefing_orchestrator.md"],
 }
 
 

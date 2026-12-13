@@ -78,3 +78,22 @@ def test_connection_errors_give_up(monkeypatch):
     a, fake = adapter_with([openai.APITimeoutError(req) for _ in range(config.LLM_MAX_RETRIES + 1)], monkeypatch)
     with pytest.raises(LLMError, match="unreachable"):
         a.chat("main", "sys", [{"role": "user", "content": "hi"}], None, None, 10, "low")
+
+
+def test_retries_overloaded_503(monkeypatch):
+    req = httpx.Request("POST", "https://example.test/v1/chat/completions")
+    busy = openai.InternalServerError("overloaded", response=httpx.Response(503, request=req), body=None)
+    a, fake = adapter_with([busy], monkeypatch)
+    assert a.chat("main", "sys", [{"role": "user", "content": "hi"}], None, None, 10, "low").text == "{}"
+    assert fake.calls == 2
+
+
+def test_output_schema_keeps_field_named_title():
+    from pydantic import BaseModel
+    from app.schemas import output_schema
+
+    class Doc(BaseModel):
+        title: str
+        body: str
+    s = output_schema(Doc)
+    assert set(s["properties"]) == {"title", "body"} and "title" not in s["properties"]["title"]

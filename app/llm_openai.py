@@ -91,7 +91,7 @@ class OpenAICompatAdapter:
                 msg: dict = {"role": "assistant", "content": m["content"] or None}
                 if m.get("tool_calls"):
                     msg["tool_calls"] = [{"id": c.id, "type": "function",
-                                          "function": {"name": c.name, "arguments": json.dumps(c.arguments)},
+                                          "function": {"name": c.name, "arguments": json.dumps(c.arguments, ensure_ascii=False)},
                                           **({"extra_content": c.extra} if c.extra else {})}
                                          for c in m["tool_calls"]]
                 out.append(msg)
@@ -115,12 +115,14 @@ class OpenAICompatAdapter:
             try:
                 resp = self.client.chat.completions.create(**kwargs)
                 break
-            except openai.APIConnectionError as e:   # includes timeouts; the SDK's own retries are off (see __init__)
+            except (openai.APIConnectionError, openai.InternalServerError) as e:
+                # timeouts, dropped connections and 5xx ("model overloaded"): transient. The SDK's own retries
+                # are off (see __init__) so that 429s get the provider's delay, so we retry these here.
                 net_fails += 1
                 if net_fails > config.LLM_MAX_RETRIES:
-                    raise LLMError(f"{self.provider} LLM unreachable: {e}") from e
+                    raise LLMError(f"{self.provider} LLM unreachable or overloaded: {str(e)[:200]}") from e
                 log.warning("%s on %s; retry %d/%d", type(e).__name__, model, net_fails, config.LLM_MAX_RETRIES)
-                time.sleep(2 ** net_fails)
+                time.sleep(4 * 2 ** (net_fails - 1))
             except openai.RateLimitError as e:
                 wait = retry_delay(e)
                 if wait is not None and wait > config.LLM_RATE_LIMIT_MAX_WAIT_S:

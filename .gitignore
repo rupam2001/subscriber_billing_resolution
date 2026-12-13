@@ -9,3 +9,4 @@ logs/
 eval/report.md
 lakehouse/*
 !lakehouse/.gitkeep
+output/
